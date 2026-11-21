@@ -3,7 +3,7 @@
   "id": "flipperino",
   "version": "${version}",
   "name": "Flipperino",
-  "description": "Client-side Hypixel SkyBlock auction flip detector. Displays opportunities and explanations only; it never automates gameplay.",
+  "description": "Standalone client-side Hypixel SkyBlock auction flip scanner. No backend required; never automates gameplay.",
   "authors": [
     "Flipperino contributors"
   ],

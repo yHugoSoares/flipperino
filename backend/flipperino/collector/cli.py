@@ -33,6 +33,7 @@ async def _run(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
     client = HypixelAuctionsClient(
         base_url=settings.collector_base_url,
         user_agent=settings.collector_user_agent,
+        api_key=settings.hypixel_api_key,
     )
 
     try:

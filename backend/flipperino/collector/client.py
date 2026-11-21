@@ -49,6 +49,7 @@ class HypixelAuctionsClient:
         *,
         base_url: str = "https://api.hypixel.net",
         user_agent: str = "Flipperino/0.2",
+        api_key: str | None = None,
         timeout_seconds: float = 20.0,
         max_retries: int = 3,
         backoff_base_seconds: float = 0.5,
@@ -58,14 +59,17 @@ class HypixelAuctionsClient:
         self._max_retries = max_retries
         self._backoff_base_seconds = backoff_base_seconds
         self._sleep = sleep
+        headers = {
+            "User-Agent": user_agent,
+            "Accept": "application/json",
+        }
+        if api_key:
+            headers["API-Key"] = api_key
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             timeout=timeout_seconds,
             transport=transport,
-            headers={
-                "User-Agent": user_agent,
-                "Accept": "application/json",
-            },
+            headers=headers,
         )
 
     async def aclose(self) -> None:

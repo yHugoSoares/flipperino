@@ -2,6 +2,7 @@ package com.flipperino.alert;
 
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.Opportunity;
+import com.flipperino.market.OpportunityFilter;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -9,7 +10,6 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Decides whether an opportunity should produce a chat alert. Pure and deterministic for tests.
@@ -20,7 +20,6 @@ import java.util.Set;
 public final class AlertPolicy {
     private static final Duration SEEN_TTL = Duration.ofMinutes(30);
     private static final Duration RATE_WINDOW = Duration.ofMinutes(1);
-    private static final Map<String, Integer> CONFIDENCE_RANK = Map.of("low", 0, "med", 1, "high", 2);
 
     private final Map<String, Instant> seen = new HashMap<>();
     private final Deque<Instant> recentAlerts = new ArrayDeque<>();
@@ -73,34 +72,7 @@ public final class AlertPolicy {
     }
 
     public boolean matches(Opportunity opportunity, FlipperinoConfig config) {
-        if (opportunity.netProfit() < config.minProfit) {
-            return false;
-        }
-        if (opportunity.margin() < config.minMargin) {
-            return false;
-        }
-        int minimum = CONFIDENCE_RANK.getOrDefault(config.minConfidence, 1);
-        int actual = CONFIDENCE_RANK.getOrDefault(opportunity.confidence(), 0);
-        if (actual < minimum) {
-            return false;
-        }
-
-        long cap = config.effectivePriceCap();
-        if (cap > 0 && opportunity.buyPrice() > cap) {
-            return false;
-        }
-
-        String itemId = opportunity.item().itemId().toUpperCase(java.util.Locale.ROOT);
-        Set<String> blacklist = Set.copyOf(config.blacklist);
-        Set<String> whitelist = Set.copyOf(config.whitelist);
-        if (blacklist.contains(itemId)) {
-            return false;
-        }
-        if (!whitelist.isEmpty() && !whitelist.contains(itemId)) {
-            return false;
-        }
-        return config.categories.isEmpty()
-                || config.categories.contains(opportunity.item().category());
+        return OpportunityFilter.matches(opportunity, config);
     }
 
     public int seenCount() {

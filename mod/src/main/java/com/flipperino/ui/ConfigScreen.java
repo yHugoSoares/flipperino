@@ -2,7 +2,7 @@ package com.flipperino.ui;
 
 import com.flipperino.config.ConfigManager;
 import com.flipperino.config.FlipperinoConfig;
-import com.flipperino.feed.OpportunityFeedClient;
+import com.flipperino.market.FeedControl;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -16,10 +16,10 @@ public final class ConfigScreen extends Screen {
 
     private final Screen parent;
     private final ConfigManager configs;
-    private final OpportunityFeedClient feed;
+    private final FeedControl feed;
     private FlipperinoConfig draft;
 
-    private EditBox serverUrl;
+    private EditBox scanInterval;
     private EditBox minProfit;
     private EditBox minMargin;
     private EditBox maxPrice;
@@ -43,7 +43,7 @@ public final class ConfigScreen extends Screen {
     public ConfigScreen(
             Screen parent,
             ConfigManager configs,
-            OpportunityFeedClient feed) {
+            FeedControl feed) {
         super(Component.literal("Flipperino settings"));
         this.parent = parent;
         this.configs = configs;
@@ -59,7 +59,7 @@ public final class ConfigScreen extends Screen {
         int column = (contentWidth - 10) / 2;
         int right = left + column + 10;
 
-        serverUrl = textBox(left, 36, contentWidth, draft.serverUrl, 256);
+        scanInterval = textBox(left, 36, contentWidth, Integer.toString(draft.scanIntervalSeconds), 5);
         int labelWidth = 92;
         int fieldWidth = column - labelWidth;
         minProfit = textBox(left + labelWidth, 60, fieldWidth, Long.toString(draft.minProfit), 18);
@@ -140,7 +140,7 @@ public final class ConfigScreen extends Screen {
         int right = left + column + 10;
         int labelWidth = 92;
 
-        extractor.text(this.font, Component.literal("Server URL"), left, 26, labelColor);
+        extractor.text(this.font, Component.literal("Full scan interval (seconds)"), left, 26, labelColor);
         extractor.text(this.font, Component.literal("Min profit"), left, 65, labelColor);
         extractor.text(this.font, Component.literal("Max price"), right, 65, labelColor);
         extractor.text(this.font, Component.literal("Min margin"), left, 89, labelColor);
@@ -174,7 +174,7 @@ public final class ConfigScreen extends Screen {
             applyFields();
             draft.normalize();
             configs.replace(draft);
-            feed.restart();
+            feed.refreshNow();
             close();
         } catch (NumberFormatException exception) {
             error = "Enter valid numbers";
@@ -182,7 +182,7 @@ public final class ConfigScreen extends Screen {
     }
 
     private void applyFields() {
-        draft.serverUrl = serverUrl.getValue().trim();
+        draft.scanIntervalSeconds = Integer.parseInt(scanInterval.getValue().trim());
         draft.minProfit = Long.parseLong(minProfit.getValue().trim());
         draft.maxPrice = Long.parseLong(maxPrice.getValue().trim());
         draft.minMargin = Double.parseDouble(minMargin.getValue().trim());

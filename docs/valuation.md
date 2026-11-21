@@ -1,7 +1,12 @@
 # Valuation
 
-**Status: v1 implemented (`valuation-v1`).** Fees are encoded from current documentation and are
-explicitly marked **not verified in-game**; see the fee section.
+**Standalone mod:** values the cheapest active identical BIN against the next-cheapest active BIN,
+after fees. It does not use sold history yet.
+
+**Optional backend:** the comparable-sales model below. It is not required by the mod.
+
+**Status: backend v1 implemented (`valuation-v1`).** Fees are encoded from current documentation and
+are explicitly marked **not verified in-game**; see the fee section.
 
 ## Inputs
 

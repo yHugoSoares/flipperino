@@ -4,10 +4,10 @@ import com.flipperino.alert.AlertFormatter;
 import com.flipperino.config.ConfigManager;
 import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
-import com.flipperino.feed.OpportunityFeedClient;
 import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalManager;
-import com.flipperino.rest.RestClient;
+import com.flipperino.market.ExplanationProvider;
+import com.flipperino.market.FeedControl;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
@@ -29,9 +29,9 @@ public final class FlipListScreen extends Screen {
     private final ConfigManager configs;
     private final WatchlistManager watchlist;
     private final JournalManager journal;
-    private final RestClient restClient;
+    private final ExplanationProvider explanations;
     private final Supplier<FeedStatus> status;
-    private final OpportunityFeedClient feed;
+    private final FeedControl feed;
 
     private List<Opportunity> view = List.of();
     private OpportunityListModel.Sort sort = OpportunityListModel.Sort.PROFIT;
@@ -46,16 +46,16 @@ public final class FlipListScreen extends Screen {
             ConfigManager configs,
             WatchlistManager watchlist,
             JournalManager journal,
-            RestClient restClient,
+            ExplanationProvider explanations,
             Supplier<FeedStatus> status,
-            OpportunityFeedClient feed) {
+            FeedControl feed) {
         super(Component.literal("Flipperino flips"));
         this.parent = parent;
         this.store = store;
         this.configs = configs;
         this.watchlist = watchlist;
         this.journal = journal;
-        this.restClient = restClient;
+        this.explanations = explanations;
         this.status = status;
         this.feed = feed;
     }
@@ -100,6 +100,7 @@ public final class FlipListScreen extends Screen {
         super.tick();
         if (store.version() != seenVersion) {
             rebuildView();
+            notice = null;
         }
     }
 
@@ -241,7 +242,7 @@ public final class FlipListScreen extends Screen {
         this.minecraft.setScreenAndShow(new ExplanationScreen(
                 this,
                 opportunity,
-                restClient,
+                explanations,
                 watchlist,
                 journal));
         return true;
@@ -278,16 +279,8 @@ public final class FlipListScreen extends Screen {
     }
 
     private void refresh() {
-        notice = "Refreshing...";
-        restClient.fetchOpportunities(result -> {
-            if (result.isSuccess()) {
-                store.merge(result.value());
-                notice = null;
-                rebuildView();
-            } else {
-                notice = result.error();
-            }
-        });
+        notice = "Scanning...";
+        feed.refreshNow();
     }
 
     private Component watchlistLabel() {

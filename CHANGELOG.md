@@ -3,9 +3,26 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
-## [Unreleased]
+## [1.0.0] - 2026-11-21
 
-### Fixed
+### Added — Standalone 1.0.0
+
+- **No Docker/backend required for the mod.** The client now scans the public Hypixel auction API
+  directly, decodes `item_bytes` locally with Minecraft NBT, hashes canonical features, and values
+  the active BIN market.
+- Full snapshot every 60s with concurrent page fetches; page-0 fast poll every 5s; NBT decoded only
+  for unseen auction ids.
+- Active-market valuation: cheapest identical BIN vs next-cheapest, with listing/collection fees,
+  confidence and risk flags. No stale sold-comp can inflate a listing.
+- Slash-command UI replaces keybinds: `/flipperino list`, `settings`, `journal`, `status`, `scan`,
+  `watch`, `unwatch`, `dnd`, `help`.
+- Config simplified to filters, alerts, scan cadence, HUD, and limits; no server URL in the file.
+- Hypixel API key is never used by the mod; the optional backend now sends it server-side when
+  configured.
+- Mod tests for local NBT parsing, feature hashing, active-gap valuation, page parsing, alerts,
+  config, journal, and UI models (61 tests).
+
+### Fixed — market data integrity
 
 - Collector no longer crashes on an auction that reappears after being marked expired; it updates
   the existing row instead of inserting a duplicate primary key. This also restores fresh market

@@ -2,7 +2,7 @@ package com.flipperino.ui;
 
 import com.flipperino.feed.Opportunity;
 import com.flipperino.journal.JournalManager;
-import com.flipperino.rest.RestClient;
+import com.flipperino.market.ExplanationProvider;
 import com.flipperino.rest.ValuationExplanation;
 import com.flipperino.util.Coins;
 import java.time.Instant;
@@ -18,7 +18,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class ExplanationScreen extends Screen {
     private final Screen parent;
     private final Opportunity opportunity;
-    private final RestClient restClient;
+    private final ExplanationProvider explanations;
     private final WatchlistManager watchlist;
     private final JournalManager journal;
 
@@ -32,13 +32,13 @@ public final class ExplanationScreen extends Screen {
     public ExplanationScreen(
             Screen parent,
             Opportunity opportunity,
-            RestClient restClient,
+            ExplanationProvider explanations,
             WatchlistManager watchlist,
             JournalManager journal) {
         super(Component.literal("Valuation explanation"));
         this.parent = parent;
         this.opportunity = opportunity;
-        this.restClient = restClient;
+        this.explanations = explanations;
         this.watchlist = watchlist;
         this.journal = journal;
     }
@@ -211,7 +211,7 @@ public final class ExplanationScreen extends Screen {
     private void fetch() {
         loading = true;
         error = null;
-        restClient.fetchExplanation(opportunity.auctionId(), result -> {
+        explanations.fetchExplanation(opportunity.auctionId(), result -> {
             loading = false;
             if (result.isSuccess()) {
                 explanation = result.value();

@@ -17,7 +17,7 @@ public final class FlipperinoConfig {
             "DUNGEON_ARMOR");
     private static final Set<String> CONFIDENCE = Set.of("low", "med", "high");
 
-    public String serverUrl = DEFAULT_SERVER_URL;
+    public transient String serverUrl = DEFAULT_SERVER_URL;
     public long minProfit = 500_000L;
     public double minMargin = 0.10;
     public String minConfidence = "med";
@@ -32,6 +32,8 @@ public final class FlipperinoConfig {
     public boolean doNotDisturb = false;
     public int alertCooldownSeconds = 15;
     public int maxAlertsPerMinute = 6;
+    public int scanIntervalSeconds = 60;
+    public int fastPollSeconds = 5;
 
     public boolean showHud = true;
     public int hudX = 4;
@@ -57,6 +59,8 @@ public final class FlipperinoConfig {
         copy.doNotDisturb = doNotDisturb;
         copy.alertCooldownSeconds = alertCooldownSeconds;
         copy.maxAlertsPerMinute = maxAlertsPerMinute;
+        copy.scanIntervalSeconds = scanIntervalSeconds;
+        copy.fastPollSeconds = fastPollSeconds;
         copy.showHud = showHud;
         copy.hudX = hudX;
         copy.hudY = hudY;
@@ -76,6 +80,8 @@ public final class FlipperinoConfig {
 
         alertCooldownSeconds = (int) clamp(alertCooldownSeconds, 0, 3_600);
         maxAlertsPerMinute = (int) clamp(maxAlertsPerMinute, 1, 60);
+        scanIntervalSeconds = (int) clamp(scanIntervalSeconds, 30, 3_600);
+        fastPollSeconds = (int) clamp(fastPollSeconds, 3, 60);
         hudX = (int) Math.max(0, hudX);
         hudY = (int) Math.max(0, hudY);
         return this;

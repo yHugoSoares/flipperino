@@ -1,27 +1,43 @@
 # Mod
 
-Client-only Fabric mod for Minecraft 26.2 (Java 25). It connects to the Flipperino backend, shows a
-connection indicator, and emits clickable chat alerts. It never automates gameplay.
+Standalone Fabric client mod for Minecraft 26.2 (Java 25). It scans the public Hypixel auction API
+directly, decodes item NBT locally, values the active BIN market, and shows opportunities. No
+Docker, backend, database, or API key is required.
 
 ## Install
 
-1. Start the backend (see README).
+1. Install Minecraft 26.2 with Fabric Loader 0.20.1 and Fabric API 0.161.0+26.2.
 2. Build with `cd mod && ./gradlew build`.
-3. Put `mod/build/libs/flipperino-<version>.jar` in the client `mods/` folder.
-4. Install Fabric Loader 0.20.1 and Fabric API 0.161.0+26.2 for Minecraft 26.2.
-5. Launch once; the mod writes `config/flipperino.json`.
+3. Put `mod/build/libs/flipperino-1.0.0.jar` in the instance `mods/` folder.
+4. Launch, join a world, and run `/flipperino`.
 
-If the backend runs on a non-default port, edit `serverUrl`. For example, the development `.env` in
-this repo uses port 8080, so the URL becomes `ws://127.0.0.1:8080/ws/opportunities`.
+Requirements: Java 25. The mod is client-side only.
+
+## Commands
+
+No keybinds are registered. Use:
+
+```
+/flipperino [list]
+/flipperino settings
+/flipperino journal
+/flipperino status
+/flipperino scan
+/flipperino watch <auctionId>
+/flipperino unwatch <auctionId>
+/flipperino dnd
+/flipperino help
+```
+
+See [commands.md](commands.md).
 
 ## Configuration
 
-The file is created on first launch. `0` means "no cap" for `maxPrice` and `purse`; when both are
-set, the lower value wins.
+`config/flipperino.json` is created on first launch. The settings screen edits a draft and applies
+it on Save.
 
 ```json
 {
-  "serverUrl": "ws://127.0.0.1:8000/ws/opportunities",
   "minProfit": 500000,
   "minMargin": 0.1,
   "minConfidence": "med",
@@ -35,115 +51,88 @@ set, the lower value wins.
   "doNotDisturb": false,
   "alertCooldownSeconds": 15,
   "maxAlertsPerMinute": 6,
+  "scanIntervalSeconds": 60,
+  "fastPollSeconds": 5,
   "showHud": true,
   "hudX": 4,
   "hudY": 4
 }
 ```
 
+`0` means “no cap” for `maxPrice` and `purse`; when both are set, the lower wins.
+
 | Setting | Meaning |
 | --- | --- |
-| `serverUrl` | WebSocket endpoint; must start with `ws://` or `wss://` |
 | `minProfit` | Minimum expected net profit in coins |
 | `minMargin` | Minimum net margin (0–1) |
-| `minConfidence` | `low`, `med`, or `high`; keep `med` unless you want experimental outliers |
-| `maxPrice` / `purse` | Buy-price caps; the lower applies |
+| `minConfidence` | `low`, `med`, or `high`; keep `med` for reliability |
+| `maxPrice` / `purse` | Buy-price caps |
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR`; empty means all |
-| `blacklist` / `whitelist` | Item ids; whitelist, when non-empty, is exclusive |
-| `alertsEnabled` | Master switch for chat alerts |
-| `alertSound` | Play a ping with each alert |
-| `doNotDisturb` | Suppress alerts without disconnecting |
-| `alertCooldownSeconds` | Minimum spacing between alerts |
-| `maxAlertsPerMinute` | Hard alert rate cap |
-| `showHud` / `hudX` / `hudY` | Connection indicator and position |
+| `blacklist` / `whitelist` | Item ids; whitelist is exclusive when non-empty |
+| `alertsEnabled` / `alertSound` / `doNotDisturb` | Chat alert behavior |
+| `alertCooldownSeconds` / `maxAlertsPerMinute` | Alert spacing and rate cap |
+| `scanIntervalSeconds` | Full market scan cadence (default 60) |
+| `fastPollSeconds` | Page-0 poll cadence (default 5, min 3) |
+| `showHud` / `hudX` / `hudY` | Connection/status indicator |
 
-Values are normalized on load (invalid URLs and confidence levels fall back to defaults, lists are
-uppercased and deduplicated, numeric ranges are clamped).
+Values are normalized on load: invalid confidence falls back to `med`, negative numbers clamp,
+item ids are uppercased and deduplicated.
 
-The F9 settings screen edits a draft and saves it, then restarts the feed with the new URL and
-filters. The file can still be edited manually between sessions.
+## Scanner behavior
 
-The mod sends the same filters to the backend as query parameters, so the server does not rank
-listings the player cannot afford or does not want.
+- **Full scan:** fetches all active auction pages concurrently; default every 60 seconds. This is
+  aligned with Hypixel’s auction API cache.
+- **Fast poll:** fetches the newest page every 5 seconds to catch new BINs between full scans.
+- **NBT cache:** `item_bytes` is decoded only for auction ids not seen before; established listings
+  are reused from memory.
+- **Feature hash:** item id, tier, pet identity/level/held item/candy, reforge, stars, enchants,
+  scrolls, gems, attributes, and serialized/cosmetic fields.
+- **Valuation:** the cheapest active listing in each exact feature group is compared with the
+  next-cheapest listing. The resale estimate is the next-cheapest price; fees are applied before
+  profit. Single-listing groups produce no opportunity.
+- **Confidence:** `high` requires at least 10 active identical listings and a post-fee margin of 5%;
+  `med` requires at least 4 and 2%; otherwise `low`. `low` is opt-in.
+- **Risk flags:** `LOW_VOLUME`, `WEAK_COMPARABLES`, `PRICE_SPIKE` when a gap is implausibly large.
 
-## Screens and keys
+The public API is cached by Hypixel. Scanning faster cannot beat that cache; an API key raises
+request quota, not data freshness. The mod does not use or ship an API key.
 
-| Key | Screen |
+## Screens
+
+- **Flip list:** sort by profit, margin, confidence, or ending; watchlist filter; scan; settings;
+  click a row for the explanation.
+- **Explanation:** buy price, next-cheapest resale, fees, net profit, active listing depth,
+  confidence, warnings, and reasoning. Buttons: Back, Watch/Unwatch, Log buy, Reload, Open.
+- **Settings:** filters, purse/cap, alert sound/DND, cooldown/rate, full scan interval, HUD position,
+  category toggles.
+- **Journal:** open/sold entries, realized profit after fees, ROI, win rate, hold time, estimate
+  error.
+- **HUD:** top-left connection/scanner status.
+
+## Alerts
+
+1. The first successful scan primes the seen set; existing opportunities do not flood chat.
+2. New opportunities from later scans are deduped by auction id for 30 minutes, subject to the
+   cooldown and per-minute cap.
+3. Filters are enforced again client-side.
+4. `dnd` suppresses alerts and marks those items seen.
+5. Clicking an alert runs only `/viewauction <auctionId>`; the player still buys manually.
+
+## Files
+
+| File | Contents |
 | --- | --- |
-| `F8` | Flip list |
-| `F9` | Settings |
-| `F10` | Trade journal |
+| `config/flipperino.json` | Settings |
+| `config/flipperino-watchlist.json` | Watched auction ids |
+| `config/flipperino-journal.json` | Manually logged trades |
 
-Both keys are registered with Fabric's key-mapping API and can be rebound in vanilla Controls.
-
-**Flip list.** A sortable view of the current feed (profit, margin, confidence, ending), with a
-watchlist filter, manual REST refresh, a Settings button, and close. Clicking a row opens the
-explanation panel. The `[+]` / `[ ]` marker toggles the watchlist for that auction. Rows show item,
-buy, profit, margin, confidence, and time remaining; narrower windows drop the buy/margin columns
-and keep the essential values.
-
-**Explanation panel.** Fetches `/valuations/{auction_id}` asynchronously and shows buy price, resale
-range, listing/collection fees, net profit, comparable count and window, confidence, expected hold,
-warnings, and the full reasoning list. Buttons: Back, Watch/Unwatch, Reload, and Open auction.
-Open auction calls the standard command path with `/viewauction <id>`; the player still buys manually.
-
-**Watchlist.** Stored in `config/flipperino-watchlist.json` as auction ids. It survives restarts and
-is filterable from the flip list.
-
-**Journal.** `F10` opens entries logged from the explanation panel. “Log buy” captures the auction,
-item, buy price, estimated resale/net, confidence, flags, and timestamp. The entry screen accepts a
-gross sale price, applies the dated fee schedule, and records realized profit and estimate error.
-The journal header shows open invested coins, realized profit, ROI, win rate, average hold time, and
-mean absolute estimate error. Entries persist in `config/flipperino-journal.json`; sold entries can
-be deleted but not re-priced. See [journal.md](journal.md).
-
-## Connection behavior
-
-- Connects on client startup.
-- Reconnects with exponential backoff and jitter: 1s, 2s, 4s, … capped at 60s.
-- Resets backoff after a successful open.
-- Discards malformed frames and oversized messages without crashing the client.
-- Handles fragmented WebSocket text frames.
-- The HUD shows `connected`, `connecting`, `reconnecting`, `disconnected`, or `offline`.
-- Chat receives a status line only when the status changes.
-
-Network callbacks are marshalled onto the Minecraft client thread before touching chat or HUD code.
-
-## Alert rules
-
-1. The backend sends a `snapshot` on connect. Those opportunities are **primed** (marked seen) but
-   do not alert, so reconnects do not spam. The flip list displays the current set instead.
-2. Subsequent `opportunity` frames are deduped by `id` for 30 minutes.
-3. Client-side filters are checked again, so a stale server filter cannot alert an item outside the
-   player's caps.
-4. `alertsEnabled` and `doNotDisturb` suppress alerts; suppressed items are marked seen and are not
-   queued for later.
-5. Cooldown (`alertCooldownSeconds`) and rate cap (`maxAlertsPerMinute`) are enforced before an
-   alert is emitted.
-6. Each alert is a client system chat line. The item text has a click event that runs exactly
-   `/viewauction <auction-id>`. The player still opens the auction and purchases manually.
-
-No purchase, bid, claim, relist, packet, or GUI interaction is implemented.
-
-## Threading and structure
-
-```
-config/   JSON load/save, validation, watchlist
-feed/     WebSocket client, store, URL/filter encoding, envelope parsing, reconnect policy
-alert/    pure dedupe/cooldown/filter policy and formatting
-rest/     async explanation/history client and parsing
-journal/  manual entries, dated fees, realized-profit statistics
-ui/       screens, Minecraft chat, sound, and HUD adapters
-```
-
-`alert`, `feed`, `rest`, and `journal` do not import Minecraft UI classes, which is why they are
-unit-testable without a game client.
+Malformed files fall back safely.
 
 ## Known limits
 
-- The UI was compile-verified and pure logic is unit-tested; it has not been visually inspected in a
-  running game in this environment.
-- The flip list is a custom-rendered paginated table, not a scrollable `ObjectSelectionList`; mouse
-  wheel paging is supported.
-- Watchlist entries are auction ids, so they naturally disappear when the auction leaves the feed.
-- Journal sales are entered manually; sold entries cannot be re-priced (delete and re-log instead).
+- Standalone valuation uses the **active market only**; sold-history comparables are not used yet.
+  The optional backend remains available for historical valuation and replay.
+- Listings with one active identical competitor produce no opportunity.
+- The UI has not been visually inspected in this environment.
+- The public API cache (~60s) is the freshness floor.
+- The mod is client-local; watchlist and journal do not sync across machines.

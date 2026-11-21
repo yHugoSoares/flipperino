@@ -1,9 +1,17 @@
 # Operations
 
+## Standalone mod vs optional backend
+
+The shipping mod is standalone. It scans the public Hypixel API directly and needs **no Docker,
+PostgreSQL, FastAPI, API key, or network service** beyond `api.hypixel.net`.
+
+Everything in this document applies to the **optional development backend** in `/backend`, used for
+historical comparables, replay evaluation, and multi-client feeds. Mod users can ignore it.
+
 ## Deployment shape
 
-The backend is a single FastAPI process plus PostgreSQL. Docker Compose is the supported local
-shape:
+The optional backend is a single FastAPI process plus PostgreSQL. Docker Compose is the supported
+local shape:
 
 ```bash
 cp .env.example .env       # set POSTGRES_PASSWORD

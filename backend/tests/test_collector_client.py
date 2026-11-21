@@ -85,6 +85,38 @@ def test_fetch_all_pages_dedupes_and_paces_requests() -> None:
     asyncio.run(scenario())
 
 
+def test_sends_api_key_only_when_configured() -> None:
+    async def scenario() -> None:
+        seen: dict[str, str | None] = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen["key"] = request.headers.get("API-Key")
+            return httpx.Response(200, json=_payload("hypixel_auction_page.json"))
+
+        with_key = HypixelAuctionsClient(
+            base_url="https://api.test",
+            transport=httpx.MockTransport(handler),
+            api_key="secret-key",
+        )
+        try:
+            await with_key.fetch_page(0)
+        finally:
+            await with_key.aclose()
+        assert seen["key"] == "secret-key"
+
+        without_key = HypixelAuctionsClient(
+            base_url="https://api.test",
+            transport=httpx.MockTransport(handler),
+        )
+        try:
+            await without_key.fetch_page(0)
+        finally:
+            await without_key.aclose()
+        assert seen["key"] is None
+
+    asyncio.run(scenario())
+
+
 def test_fetch_ended_parses_buyer_and_price() -> None:
     async def scenario() -> None:
         def handler(_: httpx.Request) -> httpx.Response:

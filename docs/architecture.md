@@ -3,34 +3,42 @@
 ## Purpose
 
 Flipperino detects underpriced Hypixel SkyBlock auction-house listings, explains why they look
-underpriced, and ranks them for a human player. The mod is display-only; all data work happens in
-the backend.
+underpriced, and ranks them for a human player. The shipping mod is **standalone**: it scans the
+public Hypixel API directly and values the active BIN market locally. The FastAPI/PostgreSQL
+pipeline in `/backend` is optional and retained for historical valuation and replay experiments.
 
 ## Components
 
-| Component | Responsibility | Milestone |
+| Component | Responsibility | State |
 | --- | --- | --- |
-| Collector | Poll `GET /v2/skyblock/auctions` and `/auctions_ended`, respect caching/rate limits, diff snapshots | 2 (done) |
-| Normalizer | Turn item NBT/lore into a canonical feature set: item id, tier, reforge, stars, enchants, gems, pet level/held item, etc. | 3 (done) |
-| Storage | PostgreSQL tables for auctions, sales, item features, valuations, alerts | 2–3 |
-| Valuation + risk | Comparable sales, recency-weighted resale range, fees, confidence, risk flags | 4 (done) |
-| Ranking + API | Purse-aware ranking, filters, WebSocket feed, REST history/explanations | 5 (done) |
-| Mod | Config, feed client, alerts, flip list, explanation panel, journal | 6–8 (8 done) |
+| Standalone scanner (mod) | Concurrent Hypixel page fetch, local NBT parsing, active-BIN valuation, alerts/UI | 1.0.0 |
+| Backend collector | Optional: poll active + ended feeds, diff snapshots | done |
+| Backend normalizer | Optional: canonical Python features and feature hashes | done |
+| Backend storage | Optional: PostgreSQL auctions, sales, features, valuations, alerts | done |
+| Backend valuation + API | Optional: sold comps, replay harness, ranking, WS/REST | done |
+| Mod UI | Config, flip list, explanation, watchlist, journal, HUD | done |
 
-## Data flow
+## Standalone data flow (default)
 
-1. Collector fetches the paginated active-auction snapshot and the recently-ended feed.
-2. Snapshot diffing classifies entries as new, still active, sold, or expired. Raw JSON is retained
-   alongside normalized features so parser bugs are reproducible.
-3. Normalizer decodes `item_bytes`, classifies the item by id, and produces a canonical feature
-   hash. The hash is the join key for comparables, not the display name.
-4. Valuation engine selects comparable BIN sales, computes a recency-weighted low/median/high
-   resale range, subtracts dated fees, and assigns confidence plus risk flags. The replay harness
-   evaluates the estimate against realized sales without lookahead.
-5. Ranker values new/stale candidates, applies filters and the purse limit, persists alerts, and
-   publishes ranked opportunities.
-6. The mod receives a snapshot plus incremental frames over `/ws/opportunities`, renders alerts and
-   status, and fetches REST explanations on demand (Milestone 7).
+1. The mod fetches all active-auction pages concurrently (`/v2/skyblock/auctions`), then page 0 every
+   5 seconds for new BINs.
+2. Local NBT decoding extracts `ExtraAttributes` and builds a canonical feature hash. Decoded
+   features are cached by auction id, so steady-state scans only parse new ids.
+3. The active market groups listings by feature hash. The cheapest listing is valued against the
+   next-cheapest identical BIN, with listing and collection fees applied.
+4. Filters, confidence, and risk flags are applied client-side; results feed chat alerts, the flip
+   list, explanations, and the journal.
+5. All player actions remain manual. Alert/Open controls run only `/viewauction <id>`.
+
+## Optional backend data flow
+
+1. Backend collector fetches the paginated active snapshot and the recently-ended feed.
+2. Snapshot diffing classifies entries as new, still active, sold, or expired. Raw JSON is retained.
+3. Backend normalizer decodes `item_bytes` into canonical Python features/hash.
+4. Backend valuation uses sold comparables, recency weighting, live market ceilings, confidence, and
+   risk flags; the API/replay tooling is used for historical analysis.
+5. The optional WebSocket/REST feed can serve a mod in backend mode; the standalone jar does not
+   require it.
 
 ## Collector (Milestone 2)
 
@@ -118,30 +126,25 @@ The hub is in-process, so the API must run as a single worker for the MVP. A mul
 would need a shared bus such as PostgreSQL LISTEN/NOTIFY. Details and examples are in
 [api.md](api.md).
 
-## Mod (Milestone 6)
+## Mod and standalone scanner
 
-- **Network/UI separation:** `com.flipperino.feed` uses `java.net.http.WebSocket` and constructs
-  opportunities from JSON; `com.flipperino.alert` is pure policy/formatting; `com.flipperino.ui`
-  is the only package that touches Minecraft classes.
-- **Threading:** WebSocket callbacks are marshalled onto the Minecraft client thread through
-  `Minecraft.execute` before chat or HUD code runs.
-- **Reconnect:** exponential backoff with jitter, 1s→60s cap, reset on a successful open. Status is
-  visible in the top-left HUD and in chat transitions.
-- **Alerts:** snapshots prime dedupe without alerting; new frames are deduped for 30 minutes, subject
-  to cooldown and per-minute caps, and suppressed by DND. A click runs only
-  `/viewauction <id>`; no packets or input simulation exist.
-- **Config:** `config/flipperino.json` is created on first launch. The F9 settings screen edits a
-  draft, saves it, and restarts the feed with the new URL/filters.
-- **Flip list (F8):** sorted store view (profit, margin, confidence, ending), watchlist filter,
-  REST refresh, and row drill-down.
-- **Explanation panel:** async `/valuations/{id}` fetch showing fees, range, comparables,
-  confidence, warnings, and reasoning. The Open Auction button uses the standard command path.
-- **Watchlist:** `config/flipperino-watchlist.json`, toggled from rows or the explanation panel.
-- **Journal (F10):** manually logged purchases and sales in `config/flipperino-journal.json`, with
-  realized profit after the dated fee schedule, ROI, win rate, hold time, and estimate error.
-  Purchases are logged only from the explanation panel; sales require an entered price.
+- **Network/UI separation:** `market/` contains HTTP, NBT parsing, feature hashing, active-market
+  valuation, and the scan loop; `alert/` is pure policy/formatting; `ui/` is the only package that
+  touches Minecraft screens/chat/HUD.
+- **Threading:** scan callbacks are marshalled onto the Minecraft client thread before chat or HUD
+  code runs. A dedicated daemon scheduler handles HTTP/page parsing and parallel page fetches.
+- **Cadence:** concurrent full snapshot every 60s; page-0 poll every 5s; NBT decode only for unseen
+  auction ids. The public API cache (~60s) is the latency floor.
+- **Alerts:** first scan primes dedupe; later new ids are deduped for 30 minutes, subject to
+  cooldown and per-minute caps, and suppressed by DND. A click runs only `/viewauction <id>`.
+- **Commands:** all UI entry points are client slash commands (`/flipperino …`); no keybinds are
+  registered. See [commands.md](commands.md).
+- **Config:** `config/flipperino.json`, edited by `/flipperino settings`, with full scan and fast
+  poll cadence, filters, alert settings, and HUD position.
+- **Watchlist/journal:** client-local JSON files, manually maintained.
 
-Details are in [mod.md](mod.md) and [journal.md](journal.md).
+The optional backend retains the sold-comparables/replay/WS/REST stack for development. Details are
+in [mod.md](mod.md) and [journal.md](journal.md).
 
 ## Operations and retention (Milestone 9)
 
@@ -189,8 +192,10 @@ names (`Minecraft`, `GuiGraphics`) rather than Yarn names in mod code.
 
 ## Design decisions and trade-offs
 
-- **Backend owns Hypixel access.** The API key never ships in the mod, caching is centralized, and
-  a single collector serves every client. Cost: the mod cannot work offline or without our backend.
+- **Standalone scanner.** Direct public API access, local NBT/feature parsing, and active-BIN
+  valuation. The mod works without any service or key; the API’s ~60s cache is the freshness floor.
+- **Optional backend.** Sold-history comparables, replay, and WS/REST feeds remain available for
+  development and advanced deployments. It is not required to install or use the mod.
 - **Store raw plus normalized data.** Retaining raw auction JSON makes normalizer fixes and replay
   possible; it costs storage and requires a retention policy later.
 - **Feature hash over display name.** Hash stability matters more than human readability, because

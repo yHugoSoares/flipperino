@@ -1,6 +1,7 @@
 package com.flipperino.feed;
 
 import com.flipperino.config.FlipperinoConfig;
+import com.flipperino.market.FeedControl;
 import com.google.gson.JsonObject;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,7 +23,7 @@ import org.slf4j.Logger;
  * Reconnecting WebSocket client. Network callbacks are marshalled onto the supplied executor so
  * UI-facing listeners (chat/HUD) always run on the Minecraft client thread.
  */
-public final class OpportunityFeedClient {
+public final class OpportunityFeedClient implements FeedControl {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final int MAX_FRAME_CHARS = 2_000_000;
 
@@ -75,6 +76,11 @@ public final class OpportunityFeedClient {
         }
         reconnectPolicy.reset();
         connect();
+    }
+
+    @Override
+    public void refreshNow() {
+        restart();
     }
 
     public void stop() {
