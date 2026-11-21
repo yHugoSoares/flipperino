@@ -38,6 +38,26 @@ class LocalOpportunityEngineTest {
                 NOW.plusSeconds(3600));
     }
 
+    private static LocalSale sale(String id, String marketKey, long price, double hoursAgo) {
+        return new LocalSale(
+                id,
+                marketKey,
+                "hash",
+                "Test sale",
+                "MYTHIC",
+                LocalCategories.DUNGEON_WEAPON,
+                price,
+                NOW.minusSeconds((long) (hoursAgo * 3600)).toEpochMilli());
+    }
+
+    private static List<LocalSale> sales() {
+        return List.of(
+                sale("s1", "hash", 11_000_000, 1),
+                sale("s2", "hash", 11_100_000, 5),
+                sale("s3", "hash", 10_900_000, 12),
+                sale("s4", "hash", 11_200_000, 24));
+    }
+
     private static FlipperinoConfig config() {
         FlipperinoConfig config = FlipperinoConfig.defaults();
         config.minProfit = 0L;
@@ -53,7 +73,7 @@ class LocalOpportunityEngineTest {
                 item("c", 11_500_000, "hash"),
                 item("d", 12_000_000, "hash"));
 
-        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW);
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW, sales());
 
         assertEquals(1, scan.opportunities().size());
         Opportunity opportunity = scan.opportunities().getFirst();
@@ -72,7 +92,7 @@ class LocalOpportunityEngineTest {
                 item("a", 10_000_000, "hash"),
                 item("b", 11_000_000, "hash"));
 
-        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config, NOW);
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config, NOW, List.of());
 
         assertEquals(1, scan.opportunities().size());
         assertEquals("low", scan.opportunities().getFirst().confidence());
@@ -84,7 +104,7 @@ class LocalOpportunityEngineTest {
                 item("a", 10_000_000, "hash"),
                 item("b", 11_000_000, "hash"));
 
-        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW);
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW, sales());
 
         assertTrue(scan.opportunities().isEmpty());
     }
@@ -97,7 +117,7 @@ class LocalOpportunityEngineTest {
                 item("a", 10_000_000, "hash"),
                 item("b", 10_000_000, "hash"));
 
-        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config, NOW);
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config, NOW, sales());
 
         assertTrue(scan.opportunities().isEmpty());
     }
@@ -110,7 +130,7 @@ class LocalOpportunityEngineTest {
                 pet("no-held", 41_960_000, "hash-no-held", "PET|FLYING_FISH|MYTHIC|100"),
                 pet("other", 42_500_000, "hash-other", "PET|FLYING_FISH|MYTHIC|100"));
 
-        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW);
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW, sales());
 
         assertTrue(scan.opportunities().isEmpty());
     }
@@ -123,14 +143,14 @@ class LocalOpportunityEngineTest {
                 item("c", 11_500_000, "hash"),
                 item("d", 12_000_000, "hash"));
 
-        var explanation = LocalOpportunityEngine.evaluate(items, config(), NOW)
+        var explanation = LocalOpportunityEngine.evaluate(items, config(), NOW, sales())
                 .explanations()
                 .get("a");
 
         assertTrue(explanation.reasoning().stream()
-                .anyMatch(line -> line.contains("active identical BIN")));
+                .anyMatch(line -> line.contains("Active depth")));
         assertTrue(explanation.reasoning().stream()
-                .anyMatch(line -> line.contains("Active-market scan")));
+                .anyMatch(line -> line.contains("local sold BIN sales")));
         assertEquals(4, explanation.comparables().count());
     }
 }

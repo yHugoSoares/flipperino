@@ -7,6 +7,7 @@ import com.flipperino.rest.ValuationExplanation;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -21,6 +22,7 @@ public final class ExplanationScreen extends Screen {
     private final ExplanationProvider explanations;
     private final WatchlistManager watchlist;
     private final JournalManager journal;
+    private final Predicate<String> isActive;
 
     private Button watchButton;
     private Button logButton;
@@ -34,13 +36,15 @@ public final class ExplanationScreen extends Screen {
             Opportunity opportunity,
             ExplanationProvider explanations,
             WatchlistManager watchlist,
-            JournalManager journal) {
+            JournalManager journal,
+            Predicate<String> isActive) {
         super(Component.literal("Valuation explanation"));
         this.parent = parent;
         this.opportunity = opportunity;
         this.explanations = explanations;
         this.watchlist = watchlist;
         this.journal = journal;
+        this.isActive = isActive;
     }
 
     @Override
@@ -77,6 +81,10 @@ public final class ExplanationScreen extends Screen {
                 .bounds(x + (buttonWidth + gap) * 3, y, buttonWidth, 18)
                 .build());
         Button open = addRenderableWidget(Button.builder(Component.literal("Open"), button -> {
+                    if (!isActive.test(opportunity.auctionId())) {
+                        error = "Auction is no longer active";
+                        return;
+                    }
                     if (this.minecraft.player != null) {
                         clickCommandAction(
                                 this.minecraft.player,

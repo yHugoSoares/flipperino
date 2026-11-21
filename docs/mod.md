@@ -90,12 +90,17 @@ item ids are uppercased and deduplicated.
 - **Pet market key:** pets are grouped for market comparison by `type + tier + level`; held items
   and candy do not isolate a cohort. A 41M pet with a souvenir is therefore compared with the
   41.96M no-held copy in the same market.
-- **Valuation:** the cheapest active listing in each exact feature group is compared with the
-  next-cheapest listing. The resale estimate is the next-cheapest price; fees are applied before
-  profit. Single-listing groups produce no opportunity.
-- **Confidence:** `high` requires at least 10 active identical listings and a post-fee margin of 5%;
-  `med` requires at least 4 and 2%; otherwise `low`. `low` is opt-in.
-- **Risk flags:** `LOW_VOLUME`, `WEAK_COMPARABLES`, `PRICE_SPIKE` when a gap is implausibly large.
+- **Valuation:** for each market cohort, the cheapest active listing is compared with the
+  next-cheapest active BIN **and** the local sold history. Resale is the lower of the
+  recency-weighted sold median and the next active BIN; fees are applied before profit.
+- **Sold history:** every ended BIN sale whose listing was previously seen is stored in
+  `config/flipperino-sales.json`. No sold comps means the opportunity can only be `low`
+  confidence, so it stays hidden under the default `med` filter.
+- **Confidence:** `high` requires at least 8 local sold comps, 4 active listings, a 5% post-fee
+  margin, a sale in the last 48h, and relative sold-price IQR <= 0.25. `med` requires 3 comps,
+  3 active listings, a 2% margin, and a sale in the last 72h. Otherwise `low`.
+- **Risk flags:** `LOW_VOLUME`, `WEAK_COMPARABLES`, `STALE_DATA`, and `PRICE_SPIKE` when sold
+  prices are highly dispersed.
 
 The public API is cached by Hypixel. Scanning faster cannot beat that cache; an API key raises
 request quota, not data freshness. The mod does not use or ship an API key.
@@ -119,7 +124,7 @@ request quota, not data freshness. The mod does not use or ship an API key.
    cooldown and per-minute cap.
 3. Filters are enforced again client-side.
 4. `dnd` suppresses alerts and marks those items seen.
-5. Clicking an alert runs only `/viewauction <auctionId>`; the player still buys manually.
+5. Clicking an alert runs `/flipperino open <auctionId>`, which checks the local active set and only then runs `/viewauction`; the player still buys manually.
 
 ## Files
 
@@ -128,13 +133,15 @@ request quota, not data freshness. The mod does not use or ship an API key.
 | `config/flipperino.json` | Settings |
 | `config/flipperino-watchlist.json` | Watched auction ids |
 | `config/flipperino-journal.json` | Manually logged trades |
+| `config/flipperino-sales.json` | Locally observed ended BIN sales |
 
 Malformed files fall back safely.
 
 ## Known limits
 
-- Standalone valuation uses the **active market only**; sold-history comparables are not used yet.
-  The optional backend remains available for historical valuation and replay.
+- Standalone sold history starts empty and grows only while the game is running; it takes time to
+  accumulate enough sales for `med`/`high` confidence. The optional backend can gather longer
+  history separately.
 - Listings with one active identical competitor produce no opportunity.
 - The UI has not been visually inspected in this environment.
 - The public API cache (~60s) is the freshness floor.

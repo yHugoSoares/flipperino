@@ -244,7 +244,8 @@ public final class FlipListScreen extends Screen {
                 opportunity,
                 explanations,
                 watchlist,
-                journal));
+                journal,
+                feed::isActive));
         return true;
     }
 

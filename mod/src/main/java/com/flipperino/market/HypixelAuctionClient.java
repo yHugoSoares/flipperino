@@ -52,6 +52,14 @@ public final class HypixelAuctionClient {
     public record Page(int page, int totalPages, List<RawAuction> auctions) {
     }
 
+    public record EndedAuction(
+            String auctionId,
+            String buyer,
+            long price,
+            boolean bin,
+            long soldAtEpochMillis) {
+    }
+
     /** Full snapshot, typically 40k auctions across ~41 pages. */
     public List<RawAuction> fetchAll() throws InterruptedException {
         Page first = fetchPage(0);
@@ -128,8 +136,8 @@ public final class HypixelAuctionClient {
         throw new IllegalStateException("auction fetch failed");
     }
 
-    /** Recently ended auctions, used to remove sold listings between full scans. */
-    public java.util.Set<String> fetchEndedIds() throws InterruptedException {
+    /** Recently ended auctions, used to remove sold listings and record local sold history. */
+    public List<EndedAuction> fetchEnded() throws InterruptedException {
         URI uri = URI.create(BASE + "/v2/skyblock/auctions_ended");
         for (int attempt = 0; attempt <= 1; attempt++) {
             try {
@@ -149,7 +157,7 @@ public final class HypixelAuctionClient {
                 if (response.statusCode() != 200) {
                     throw new IllegalStateException("HTTP " + response.statusCode());
                 }
-                return parseEndedIds(response.body());
+                return parseEnded(response.body());
             } catch (java.io.IOException exception) {
                 if (attempt == 1) {
                     throw new IllegalStateException("ended auction fetch failed", exception);
@@ -157,30 +165,42 @@ public final class HypixelAuctionClient {
                 Thread.sleep(500L);
             }
         }
-        return java.util.Set.of();
+        return List.of();
     }
 
-    public static java.util.Set<String> parseEndedIds(String json) {
-        var ids = new java.util.HashSet<String>();
+    public java.util.Set<String> fetchEndedIds() throws InterruptedException {
+        return fetchEnded().stream()
+                .map(EndedAuction::auctionId)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    public static List<EndedAuction> parseEnded(String json) {
+        List<EndedAuction> ended = new ArrayList<>();
         JsonElement parsed = JsonParser.parseString(json);
         if (!parsed.isJsonObject()) {
-            return ids;
+            return ended;
         }
         JsonObject object = parsed.getAsJsonObject();
         JsonElement array = object.get("auctions");
         if (array == null || !array.isJsonArray()) {
-            return ids;
+            return ended;
         }
         for (JsonElement element : array.getAsJsonArray()) {
             if (!element.isJsonObject()) {
                 continue;
             }
-            String id = string(element.getAsJsonObject(), "auction_id");
-            if (id != null) {
-                ids.add(id);
+            JsonObject item = element.getAsJsonObject();
+            String id = string(item, "auction_id");
+            if (id == null) {
+                continue;
             }
+            String buyer = string(item, "buyer");
+            long price = item.has("price") ? item.get("price").getAsLong() : 0L;
+            boolean bin = item.has("bin") && item.get("bin").getAsBoolean();
+            long soldAt = item.has("timestamp") ? item.get("timestamp").getAsLong() : 0L;
+            ended.add(new EndedAuction(id, buyer, price, bin, soldAt));
         }
-        return ids;
+        return ended;
     }
 
     public static Page parsePage(String json) {

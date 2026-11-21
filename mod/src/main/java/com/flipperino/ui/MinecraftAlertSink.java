@@ -21,7 +21,7 @@ public final class MinecraftAlertSink implements AlertSink {
         MutableComponent body = Component.literal(text)
                 .withStyle(Style.EMPTY
                         .withClickEvent(new ClickEvent.RunCommand(
-                                "/viewauction " + opportunity.auctionId()))
+                                "/flipperino open " + opportunity.auctionId()))
                         .withHoverEvent(new HoverEvent.ShowText(
                                 Component.literal("Open auction (you buy manually)"))));
         MutableComponent line = Component.literal("[Flipperino] ")

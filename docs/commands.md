@@ -11,6 +11,7 @@ permission. Run them from the chat box while connected to a world.
 | `/flipperino journal` | Open the trade journal |
 | `/flipperino status` | Show feed status, opportunity count, active BIN count, last scan, last error |
 | `/flipperino scan` | Force a full market scan immediately |
+| `/flipperino open <auctionId>` | Run `/viewauction` only if the local market still sees it |
 | `/flipperino watch <auctionId>` | Add an auction to the watchlist |
 | `/flipperino unwatch <auctionId>` | Remove an auction from the watchlist |
 | `/flipperino dnd` | Toggle do-not-disturb |

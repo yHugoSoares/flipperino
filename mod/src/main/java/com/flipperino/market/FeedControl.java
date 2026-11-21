@@ -13,4 +13,8 @@ public interface FeedControl {
     void refreshNow();
 
     FeedStatus status();
+
+    default boolean isActive(String auctionId) {
+        return true;
+    }
 }

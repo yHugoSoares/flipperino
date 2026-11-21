@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
   config, journal, and UI models (66 tests).
 - Pet market comparisons group by type + tier + level, ignoring held items and candy. This removes
   false positives such as a 41M Lvl 100 Flying Fish with a souvenir versus a 41.96M no-held copy.
+- Added local sold history from the public ended-auction feed (`flipperino-sales.json`). Resale is
+  capped by both the next active BIN and recency-weighted sold comps; active-only gaps are low
+  confidence and require actual sales for med/high.
 
 ### Fixed — market data integrity
 

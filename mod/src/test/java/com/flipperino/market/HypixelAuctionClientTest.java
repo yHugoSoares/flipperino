@@ -59,6 +59,8 @@ class HypixelAuctionClientTest {
 
         assertEquals(
                 java.util.Set.of("ended-1", "ended-2"),
-                HypixelAuctionClient.parseEndedIds(json));
+                HypixelAuctionClient.parseEnded(json).stream()
+                        .map(HypixelAuctionClient.EndedAuction::auctionId)
+                        .collect(java.util.stream.Collectors.toSet()));
     }
 }

@@ -7,6 +7,7 @@ import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalManager;
 import com.flipperino.market.FeedControl;
 import com.flipperino.market.LocalMarketFeed;
+import com.flipperino.market.LocalSalesStore;
 import com.flipperino.ui.ConfigScreen;
 import com.flipperino.ui.ConnectionHud;
 import com.flipperino.ui.FlipListScreen;
@@ -19,9 +20,11 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -40,6 +43,7 @@ import org.slf4j.LoggerFactory;
 public final class FlipperinoClient implements ClientModInitializer {
     public static final String MOD_ID = "flipperino";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    private static volatile Screen pendingScreen;
 
     @Override
     public void onInitializeClient() {
@@ -53,6 +57,8 @@ public final class FlipperinoClient implements ClientModInitializer {
         MinecraftAlertSink sink = new MinecraftAlertSink();
         AlertManager alerts = new AlertManager(configs::get, sink);
         OpportunityStore store = new OpportunityStore();
+        LocalSalesStore salesStore = new LocalSalesStore(
+                FabricLoader.getInstance().getConfigDir().resolve("flipperino-sales.json"));
 
         LocalMarketFeed feed = new LocalMarketFeed(
                 configs::get,
@@ -62,6 +68,7 @@ public final class FlipperinoClient implements ClientModInitializer {
                     store.replace(opportunities);
                     alerts.onSnapshot(opportunities);
                 },
+                salesStore,
                 LOGGER);
         feed.start();
 
@@ -75,6 +82,16 @@ public final class FlipperinoClient implements ClientModInitializer {
                 new ConnectionHud(feed::status, configs::get));
 
         registerCommands(configs, store, watchlist, journal, feed);
+
+        // A client command executes while the chat screen is still open. Opening a screen directly
+        // there is overwritten when chat closes; wait one tick for client.screen to clear.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Screen next = pendingScreen;
+            if (next != null && client.gui.screen() == null) {
+                pendingScreen = null;
+                client.setScreenAndShow(next);
+            }
+        });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> feed.stop());
 
@@ -106,15 +123,31 @@ public final class FlipperinoClient implements ClientModInitializer {
                             return 1;
                         }))
                         .then(ClientCommands.literal("settings").executes(context -> {
-                            context.getSource().getClient().setScreenAndShow(
-                                    new ConfigScreen(null, configs, feed));
+                            queueScreen(new ConfigScreen(null, configs, feed));
                             return 1;
                         }))
                         .then(ClientCommands.literal("journal").executes(context -> {
-                            context.getSource().getClient().setScreenAndShow(
-                                    new JournalScreen(null, journal));
+                            queueScreen(new JournalScreen(null, journal));
                             return 1;
                         }))
+                        .then(ClientCommands.literal("open")
+                                .then(ClientCommands.argument("auction", StringArgumentType.word())
+                                        .executes(context -> {
+                                            String id = StringArgumentType.getString(context, "auction");
+                                            if (!feed.isActive(id)) {
+                                                context.getSource().sendError(Component.literal(
+                                                        "[Flipperino] auction is no longer active"));
+                                                return 0;
+                                            }
+                                            if (context.getSource().getPlayer() == null) {
+                                                context.getSource().sendError(Component.literal(
+                                                        "[Flipperino] join a world first"));
+                                                return 0;
+                                            }
+                                            context.getSource().getPlayer().connection
+                                                    .sendCommand("viewauction " + id);
+                                            return 1;
+                                        })))
                         .then(ClientCommands.literal("status").executes(context -> {
                             status(context.getSource(), feed, store);
                             return 1;
@@ -169,7 +202,7 @@ public final class FlipperinoClient implements ClientModInitializer {
             WatchlistManager watchlist,
             JournalManager journal,
             LocalMarketFeed feed) {
-        source.getClient().setScreenAndShow(new FlipListScreen(
+        queueScreen(new FlipListScreen(
                 null,
                 store,
                 configs,
@@ -180,6 +213,10 @@ public final class FlipperinoClient implements ClientModInitializer {
                 feed));
     }
 
+    private static void queueScreen(Screen screen) {
+        pendingScreen = screen;
+    }
+
     private static void status(
             FabricClientCommandSource source,
             LocalMarketFeed feed,
@@ -188,6 +225,7 @@ public final class FlipperinoClient implements ClientModInitializer {
                 "[Flipperino] " + feed.status().label()
                         + " | " + store.size() + " opportunities"
                         + " | " + feed.activeCount() + " active BINs"
+                        + " | " + feed.salesCount() + " local sales"
                         + " | " + (feed.lastScan() == null ? "not scanned" : "scan " + feed.lastScan())));
         if (feed.lastError() != null) {
             source.sendFeedback(Component.literal("[Flipperino] last error: " + feed.lastError()));
@@ -201,6 +239,7 @@ public final class FlipperinoClient implements ClientModInitializer {
         source.sendFeedback(Component.literal("/flipperino journal - open the trade journal"));
         source.sendFeedback(Component.literal("/flipperino status - feed/scanner status"));
         source.sendFeedback(Component.literal("/flipperino scan - force a full market scan"));
+        source.sendFeedback(Component.literal("/flipperino open <auctionId> - open an active auction"));
         source.sendFeedback(Component.literal("/flipperino watch <auctionId> / unwatch <auctionId>"));
         source.sendFeedback(Component.literal("/flipperino dnd - toggle do not disturb"));
         source.sendFeedback(Component.literal("/flipperino help - this list"));

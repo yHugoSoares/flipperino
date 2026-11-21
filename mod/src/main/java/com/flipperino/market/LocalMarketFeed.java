@@ -34,6 +34,7 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
     private final Consumer<List<Opportunity>> snapshotListener;
     private final Logger logger;
     private final HypixelAuctionClient client;
+    private final LocalSalesStore salesStore;
     private final ScheduledExecutorService scheduler;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final AtomicBoolean scanning = new AtomicBoolean(false);
@@ -46,17 +47,20 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
     private volatile Instant lastScan;
     private volatile String lastError;
     private volatile int activeCount;
+    private volatile Set<String> activeIds = Set.of();
 
     public LocalMarketFeed(
             Supplier<FlipperinoConfig> config,
             Executor uiExecutor,
             Consumer<FeedStatus> statusListener,
             Consumer<List<Opportunity>> snapshotListener,
+            LocalSalesStore salesStore,
             Logger logger) {
         this.config = config;
         this.uiExecutor = uiExecutor;
         this.statusListener = statusListener;
         this.snapshotListener = snapshotListener;
+        this.salesStore = salesStore;
         this.logger = logger;
         this.client = new HypixelAuctionClient(logger);
         this.scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -112,6 +116,15 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
 
     public int activeCount() {
         return activeCount;
+    }
+
+    public int salesCount() {
+        return salesStore.size();
+    }
+
+    @Override
+    public boolean isActive(String auctionId) {
+        return activeIds.contains(auctionId);
     }
 
     public Instant lastScan() {
@@ -173,16 +186,33 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
             Instant now = Instant.now();
             Map<String, LocalFeatures> nextCache = new HashMap<>(featureCache);
             Map<String, LocalItem> nextActive = full ? new HashMap<>() : new HashMap<>(active);
+            Map<String, LocalItem> previousActive = new HashMap<>(active);
             Set<String> seen = new HashSet<>();
             boolean changed = false;
-            Set<String> endedIds = Set.of();
+            Set<String> endedIds = new HashSet<>();
+            List<LocalSale> newSales = new ArrayList<>();
 
-            if (!full) {
-                try {
-                    endedIds = client.fetchEndedIds();
-                } catch (RuntimeException exception) {
-                    logger.debug("ended-feed refresh failed: {}", exception.getMessage());
+            try {
+                for (HypixelAuctionClient.EndedAuction ended : client.fetchEnded()) {
+                    endedIds.add(ended.auctionId());
+                    LocalItem soldItem = previousActive.get(ended.auctionId());
+                    if (soldItem != null
+                            && ended.bin()
+                            && ended.buyer() != null
+                            && ended.price() > 0) {
+                        newSales.add(new LocalSale(
+                                ended.auctionId(),
+                                soldItem.marketKey(),
+                                soldItem.featureHash(),
+                                soldItem.itemName(),
+                                soldItem.tier(),
+                                soldItem.category(),
+                                ended.price(),
+                                ended.soldAtEpochMillis()));
+                    }
                 }
+            } catch (RuntimeException exception) {
+                logger.debug("ended-feed refresh failed: {}", exception.getMessage());
             }
 
             for (HypixelAuctionClient.RawAuction auction : raw) {
@@ -225,11 +255,10 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
             if (full) {
                 nextCache.keySet().retainAll(seen);
                 nextActive.keySet().retainAll(seen);
-            } else {
-                for (String ended : endedIds) {
-                    if (nextActive.remove(ended) != null) {
-                        changed = true;
-                    }
+            }
+            for (String ended : endedIds) {
+                if (nextActive.remove(ended) != null) {
+                    changed = true;
                 }
             }
             featureCache.clear();
@@ -237,12 +266,19 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
             active.clear();
             active.putAll(nextActive);
             activeCount = active.size();
+            activeIds = Set.copyOf(active.keySet());
+
+            if (!newSales.isEmpty()) {
+                salesStore.addAll(newSales, now);
+                changed = true;
+            }
 
             FlipperinoConfig settings = config.get();
             LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(
                     new ArrayList<>(active.values()),
                     settings,
-                    now);
+                    now,
+                    salesStore.all());
             boolean listChanged = changed
                     || full
                     || !scan.opportunities().equals(current);

@@ -36,6 +36,7 @@ All features are client-side slash commands. They do not require server permissi
 | `/flipperino journal` | Open the trade journal |
 | `/flipperino status` | Show scanner/feed status and last scan |
 | `/flipperino scan` | Force a full market scan now |
+| `/flipperino open <auctionId>` | Open an auction only if it is still active |
 | `/flipperino watch <auctionId>` | Add an auction to the watchlist |
 | `/flipperino unwatch <auctionId>` | Remove an auction from the watchlist |
 | `/flipperino dnd` | Toggle do-not-disturb |
@@ -65,10 +66,13 @@ Public Hypixel auction API
 - **Full scan:** default every 60 seconds, aligned with the API cache.
 - **Fast poll:** page 0 every 5 seconds, catching newly listed BINs.
 - **NBT cache:** each auction's item bytes are decoded once; later scans only parse new ids.
-- **Valuation:** the cheapest identical active BIN is compared with the next-cheapest identical
-  listing, after listing fee and collection tax. No stale sold-comp can inflate the estimate.
-- **Confidence:** based on active listing depth and the gap after fees. Default filter is `med`;
-  `low` is opt-in and visibly flagged.
+- **Valuation:** the cheapest identical active BIN is compared with the next-cheapest active BIN
+  and the local sold history. Resale is capped by the next active listing and by the
+  recency-weighted sold median, after listing and collection fees.
+- **Sold history:** ended BIN sales are recorded locally in `config/flipperino-sales.json`. No
+  sold comps means the opportunity is `low` confidence and hidden under the default `med` filter.
+- **Confidence:** `med`/`high` require actual local sales; active-only gaps are considered
+  unverified.
 
 The public auction endpoint is already cached by Hypixel, so ~60 seconds is the practical freshness
 floor. An API key raises request quota; it does not bypass that cache, and it is never shipped in the
