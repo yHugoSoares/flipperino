@@ -87,6 +87,9 @@ item ids are uppercased and deduplicated.
   are reused from memory.
 - **Feature hash:** item id, tier, pet identity/level/held item/candy, reforge, stars, enchants,
   scrolls, gems, attributes, and serialized/cosmetic fields.
+- **Pet market key:** pets are grouped for market comparison by `type + tier + level`; held items
+  and candy do not isolate a cohort. A 41M pet with a souvenir is therefore compared with the
+  41.96M no-held copy in the same market.
 - **Valuation:** the cheapest active listing in each exact feature group is compared with the
   next-cheapest listing. The resale estimate is the next-cheapest price; fees are applied before
   profit. Single-listing groups produce no opportunity.

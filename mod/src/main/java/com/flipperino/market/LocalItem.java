@@ -10,6 +10,7 @@ public record LocalItem(
         String category,
         String itemId,
         String featureHash,
+        String marketKey,
         long buyPrice,
         Instant endsAt) {
 }

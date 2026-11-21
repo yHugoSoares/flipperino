@@ -5,5 +5,6 @@ public record LocalFeatures(
         String itemId,
         String category,
         String tier,
-        String featureHash) {
+        String featureHash,
+        String marketKey) {
 }

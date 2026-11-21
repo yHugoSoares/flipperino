@@ -28,6 +28,7 @@ class LocalNbtParserTest {
         assertEquals("HYPERION", features.itemId());
         assertEquals(LocalCategories.DUNGEON_WEAPON, features.category());
         assertEquals(32, features.featureHash().length());
+        assertEquals(features.featureHash(), features.marketKey());
     }
 
     @Test
@@ -40,6 +41,7 @@ class LocalNbtParserTest {
         assertEquals("PET", first.itemId());
         assertEquals(LocalCategories.PET, first.category());
         assertEquals(first.featureHash(), second.featureHash());
+        assertEquals("PET|MOSQUITO|RARE|94", first.marketKey());
     }
 
     @Test

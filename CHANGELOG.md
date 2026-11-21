@@ -20,7 +20,9 @@ All notable changes to this project are documented here. The format follows
 - Hypixel API key is never used by the mod; the optional backend now sends it server-side when
   configured.
 - Mod tests for local NBT parsing, feature hashing, active-gap valuation, page parsing, alerts,
-  config, journal, and UI models (61 tests).
+  config, journal, and UI models (66 tests).
+- Pet market comparisons group by type + tier + level, ignoring held items and candy. This removes
+  false positives such as a 41M Lvl 100 Flying Fish with a souvenir versus a 41.96M no-held copy.
 
 ### Fixed — market data integrity
 

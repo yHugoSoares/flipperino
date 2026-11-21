@@ -216,6 +216,7 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
                         features.category(),
                         features.itemId(),
                         features.featureHash(),
+                        features.marketKey(),
                         auction.startingBid(),
                         auction.endsAt());
                 nextActive.put(id, item);

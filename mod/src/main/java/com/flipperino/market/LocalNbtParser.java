@@ -64,7 +64,30 @@ public final class LocalNbtParser {
 
         String resolvedTier = tier == null ? "" : tier.trim().toUpperCase();
         String canonical = canonical(itemId, category, resolvedTier, itemName, extra, pet);
-        return new LocalFeatures(itemId, category, resolvedTier, sha256(canonical));
+        String featureHash = sha256(canonical);
+        String marketKey = pet ? petMarketKey(itemId, itemName, extra) : featureHash;
+        if (marketKey == null || marketKey.isBlank()) {
+            marketKey = featureHash;
+        }
+        return new LocalFeatures(itemId, category, resolvedTier, featureHash, marketKey);
+    }
+
+    /**
+     * Pets are bought as base pets plus optional held items. A held item must not isolate a price
+     * cohort, or a 41M Lvl 100 pet with a souvenir looks cheap next to nothing while a 41.96M
+     * no-held copy is sitting in the same market.
+     */
+    private static String petMarketKey(String itemId, String itemName, CompoundTag extra) {
+        String rawInfo = extra.getStringOr("petInfo", "");
+        try {
+            JsonObject info = JsonParser.parseString(rawInfo).getAsJsonObject();
+            String type = info.has("type") ? info.get("type").getAsString() : "";
+            String tier = info.has("tier") ? info.get("tier").getAsString() : "";
+            String level = level(itemName);
+            return "PET|" + type + "|" + tier + "|" + level;
+        } catch (JsonParseException | IllegalStateException exception) {
+            return null;
+        }
     }
 
     private static String canonical(

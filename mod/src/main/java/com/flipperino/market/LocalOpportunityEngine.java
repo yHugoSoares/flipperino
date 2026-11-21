@@ -31,7 +31,7 @@ public final class LocalOpportunityEngine {
             Instant now) {
         Map<String, List<LocalItem>> groups = new HashMap<>();
         for (LocalItem item : items) {
-            groups.computeIfAbsent(item.featureHash(), ignored -> new ArrayList<>()).add(item);
+            groups.computeIfAbsent(item.marketKey(), ignored -> new ArrayList<>()).add(item);
         }
 
         List<Opportunity> opportunities = new ArrayList<>();

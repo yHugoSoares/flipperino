@@ -20,6 +20,20 @@ class LocalOpportunityEngineTest {
                 LocalCategories.DUNGEON_WEAPON,
                 "HYPERION",
                 hash,
+                hash,
+                price,
+                NOW.plusSeconds(3600));
+    }
+
+    private static LocalItem pet(String id, long price, String exactHash, String marketKey) {
+        return new LocalItem(
+                id,
+                "Flying Fish " + id,
+                "MYTHIC",
+                LocalCategories.PET,
+                "PET",
+                exactHash,
+                marketKey,
                 price,
                 NOW.plusSeconds(3600));
     }
@@ -84,6 +98,19 @@ class LocalOpportunityEngineTest {
                 item("b", 10_000_000, "hash"));
 
         LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config, NOW);
+
+        assertTrue(scan.opportunities().isEmpty());
+    }
+
+    @Test
+    void petHeldItemDoesNotCreateAFakeMarketGap() {
+        // 41M with a souvenir is not cheap when a 41.96M no-held copy exists.
+        List<LocalItem> items = List.of(
+                pet("held", 41_000_000, "hash-held", "PET|FLYING_FISH|MYTHIC|100"),
+                pet("no-held", 41_960_000, "hash-no-held", "PET|FLYING_FISH|MYTHIC|100"),
+                pet("other", 42_500_000, "hash-other", "PET|FLYING_FISH|MYTHIC|100"));
+
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW);
 
         assertTrue(scan.opportunities().isEmpty());
     }
