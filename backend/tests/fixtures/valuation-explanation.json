@@ -1,0 +1,30 @@
+{
+  "auctionId": "b1f0c2d3-e4f5-4a6b-8c9d-0e1f2a3b4c5d",
+  "itemId": "HYPERION",
+  "featureHash": "9f2c4a7d1e5b8c30",
+  "buyPrice": 4200000,
+  "fees": {
+    "listing": 42000,
+    "collection": 53000,
+    "total": 95000
+  },
+  "resale": {
+    "low": 5100000,
+    "median": 5600000,
+    "high": 6100000
+  },
+  "comparables": {
+    "count": 37,
+    "windowHours": 168,
+    "recencyWeighted": true
+  },
+  "confidence": "high",
+  "warnings": [],
+  "reasoning": [
+    "37 comparable sales in the last 7 days",
+    "Recency-weighted median resale is 5.6M coins",
+    "After 95k coins of estimated fees, expected profit is 1.3M coins"
+  ],
+  "modelVersion": "valuation-v1",
+  "computedAt": "2026-11-19T20:15:00Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "opp_01J8Z3K4",
+  "auctionId": "b1f0c2d3-e4f5-4a6b-8c9d-0e1f2a3b4c5d",
+  "item": {
+    "itemId": "HYPERION",
+    "name": "Heroic Hyperion",
+    "tier": "LEGENDARY",
+    "category": "DUNGEON_WEAPON",
+    "featureHash": "9f2c4a7d1e5b8c30"
+  },
+  "buyPrice": 4200000,
+  "resale": {
+    "low": 5100000,
+    "median": 5600000,
+    "high": 6100000
+  },
+  "netProfit": 1305000,
+  "margin": 0.311,
+  "confidence": "high",
+  "expectedHoldHours": 18.5,
+  "riskFlags": [],
+  "endsAt": "2026-11-19T21:45:00Z",
+  "updatedAt": "2026-11-19T20:15:00Z"
+}

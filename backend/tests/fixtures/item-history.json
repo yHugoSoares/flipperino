@@ -1,0 +1,24 @@
+{
+  "itemId": "HYPERION",
+  "featureHash": "9f2c4a7d1e5b8c30",
+  "generatedAt": "2026-11-19T20:15:00Z",
+  "points": [
+    {
+      "soldAt": "2026-11-19T18:04:00Z",
+      "salePrice": 5620000,
+      "buyPrice": 4300000,
+      "featureHash": "9f2c4a7d1e5b8c30"
+    },
+    {
+      "soldAt": "2026-11-18T09:12:00Z",
+      "salePrice": 5480000,
+      "featureHash": "9f2c4a7d1e5b8c30"
+    },
+    {
+      "soldAt": "2026-11-16T22:41:00Z",
+      "salePrice": 5750000,
+      "buyPrice": 4250000,
+      "featureHash": "9f2c4a7d1e5b8c30"
+    }
+  ]
+}

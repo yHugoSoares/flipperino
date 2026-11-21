@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipperino.local/schemas/filters.json",
+  "title": "OpportunityFilters",
+  "description": "Filters sent by the mod when subscribing to the opportunity feed.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "minProfit": { "type": "number", "minimum": 0 },
+    "minMargin": { "type": "number", "minimum": 0, "maximum": 1 },
+    "minConfidence": { "enum": ["low", "med", "high"] },
+    "maxPrice": { "type": "number", "minimum": 0 },
+    "purse": { "type": "number", "minimum": 0 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+    "categories": {
+      "type": "array",
+      "items": { "enum": ["PET", "DUNGEON_WEAPON", "DUNGEON_ARMOR", "UNKNOWN"] },
+      "uniqueItems": true
+    },
+    "blacklist": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "whitelist": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}

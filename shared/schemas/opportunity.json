@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipperino.local/schemas/opportunity.json",
+  "title": "Opportunity",
+  "description": "One ranked flip opportunity delivered to the mod.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "auctionId",
+    "item",
+    "buyPrice",
+    "resale",
+    "netProfit",
+    "margin",
+    "confidence",
+    "expectedHoldHours",
+    "riskFlags",
+    "endsAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "auctionId": { "type": "string", "minLength": 1 },
+    "item": { "$ref": "#/$defs/item" },
+    "buyPrice": { "type": "number", "minimum": 0 },
+    "resale": { "$ref": "#/$defs/range" },
+    "netProfit": { "type": "number" },
+    "margin": { "type": "number" },
+    "confidence": { "$ref": "#/$defs/confidence" },
+    "expectedHoldHours": { "type": "number", "minimum": 0 },
+    "riskFlags": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/riskFlag" },
+      "uniqueItems": true
+    },
+    "endsAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "confidence": { "enum": ["low", "med", "high"] },
+    "riskFlag": {
+      "enum": ["LOW_VOLUME", "PRICE_SPIKE", "STALE_DATA", "WEAK_COMPARABLES", "MANIPULATION"]
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["low", "median", "high"],
+      "properties": {
+        "low": { "type": "number", "minimum": 0 },
+        "median": { "type": "number", "minimum": 0 },
+        "high": { "type": "number", "minimum": 0 }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemId", "name", "tier", "category", "featureHash"],
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "tier": {
+          "enum": [
+            "COMMON",
+            "UNCOMMON",
+            "RARE",
+            "EPIC",
+            "LEGENDARY",
+            "MYTHIC",
+            "DIVINE",
+            "SPECIAL",
+            "VERY_SPECIAL"
+          ]
+        },
+        "category": { "enum": ["PET", "DUNGEON_WEAPON", "DUNGEON_ARMOR", "UNKNOWN"] },
+        "featureHash": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" }
+      }
+    }
+  }
+}

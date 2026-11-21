@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipperino.local/schemas/valuation-explanation.json",
+  "title": "ValuationExplanation",
+  "description": "Human-readable justification for one valuation and its fee math.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "auctionId",
+    "itemId",
+    "featureHash",
+    "buyPrice",
+    "fees",
+    "resale",
+    "comparables",
+    "confidence",
+    "warnings",
+    "reasoning",
+    "modelVersion",
+    "computedAt"
+  ],
+  "properties": {
+    "auctionId": { "type": "string", "minLength": 1 },
+    "itemId": { "type": "string", "minLength": 1 },
+    "featureHash": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+    "buyPrice": { "type": "number", "minimum": 0 },
+    "fees": { "$ref": "#/$defs/fees" },
+    "resale": { "$ref": "#/$defs/range" },
+    "comparables": { "$ref": "#/$defs/comparables" },
+    "confidence": { "enum": ["low", "med", "high"] },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "reasoning": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "modelVersion": { "type": "string", "minLength": 1 },
+    "computedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "fees": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["listing", "collection", "total"],
+      "properties": {
+        "listing": { "type": "number", "minimum": 0 },
+        "collection": { "type": "number", "minimum": 0 },
+        "total": { "type": "number", "minimum": 0 }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["low", "median", "high"],
+      "properties": {
+        "low": { "type": "number", "minimum": 0 },
+        "median": { "type": "number", "minimum": 0 },
+        "high": { "type": "number", "minimum": 0 }
+      }
+    },
+    "comparables": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "windowHours", "recencyWeighted"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "windowHours": { "type": "integer", "minimum": 1 },
+        "recencyWeighted": { "type": "boolean" }
+      }
+    }
+  }
+}

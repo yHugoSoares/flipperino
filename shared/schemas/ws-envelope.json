@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipperino.local/schemas/ws-envelope.json",
+  "title": "WebSocketEnvelope",
+  "description": "Common frame wrapping every WebSocket message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "ts", "payload"],
+  "properties": {
+    "type": { "enum": ["snapshot", "opportunity", "heartbeat", "error"] },
+    "ts": { "type": "string", "format": "date-time" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" }
+  }
+}

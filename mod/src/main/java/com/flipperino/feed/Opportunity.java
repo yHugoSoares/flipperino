@@ -1,0 +1,69 @@
+package com.flipperino.feed;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+
+/** One ranked opportunity as delivered by the backend. */
+public record Opportunity(
+        String id,
+        String auctionId,
+        ItemInfo item,
+        long buyPrice,
+        Resale resale,
+        long netProfit,
+        double margin,
+        String confidence,
+        double expectedHoldHours,
+        List<String> riskFlags,
+        String endsAt,
+        String updatedAt) {
+
+    public Opportunity {
+        riskFlags = riskFlags == null ? List.of() : List.copyOf(riskFlags);
+    }
+
+    public boolean isValid() {
+        return id != null
+                && !id.isBlank()
+                && auctionId != null
+                && !auctionId.isBlank()
+                && item != null
+                && item.itemId() != null
+                && !item.itemId().isBlank()
+                && resale != null
+                && buyPrice >= 0
+                && confidence != null
+                && (confidence.equals("low")
+                        || confidence.equals("med")
+                        || confidence.equals("high"))
+                && endsAtInstant() != null;
+    }
+
+    public Instant endsAtInstant() {
+        if (endsAt == null || endsAt.isBlank()) {
+            return null;
+        }
+        try {
+            return OffsetDateTime.parse(endsAt).toInstant();
+        } catch (DateTimeParseException first) {
+            try {
+                return Instant.parse(endsAt);
+            } catch (DateTimeParseException second) {
+                return null;
+            }
+        }
+    }
+
+    public record ItemInfo(
+            String itemId,
+            String name,
+            String tier,
+            String category,
+            String featureHash) {
+    }
+
+    public record Resale(long low, long median, long high) {
+    }
+}

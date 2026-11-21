@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "flipperino",
+  "version": "${version}",
+  "name": "Flipperino",
+  "description": "Client-side Hypixel SkyBlock auction flip detector. Displays opportunities and explanations only; it never automates gameplay.",
+  "authors": [
+    "Flipperino contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.flipperino.FlipperinoClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

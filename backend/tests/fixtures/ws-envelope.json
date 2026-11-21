@@ -1,0 +1,9 @@
+{
+  "type": "opportunity",
+  "ts": "2026-11-19T20:15:00Z",
+  "sequence": 42,
+  "payload": {
+    "opportunityId": "opp_01J8Z3K4",
+    "netProfit": 1305000
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipperino.local/schemas/item-history.json",
+  "title": "ItemHistory",
+  "description": "Sold-auction history for one canonical item feature hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemId", "featureHash", "generatedAt", "points"],
+  "properties": {
+    "itemId": { "type": "string", "minLength": 1 },
+    "featureHash": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "points": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/point" }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["soldAt", "salePrice"],
+      "properties": {
+        "soldAt": { "type": "string", "format": "date-time" },
+        "salePrice": { "type": "number", "minimum": 0 },
+        "buyPrice": { "type": "number", "minimum": 0 },
+        "featureHash": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" }
+      }
+    }
+  }
+}
