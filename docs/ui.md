@@ -50,11 +50,14 @@ The board itself:
 
 ![Settings — Filters](ui/settings-filters.png)
 
+![Settings — Alerts](ui/settings-alerts.png)
+
 - Four sections in the left rail: **General**, **Filters**, **Alerts**,
   **Display**. Only the active section's controls exist, so the form never
   becomes a wall of fields.
 - Save, Cancel, and Reset stay pinned at the bottom of every section.
 - Confidence cycles low → med → high on the blue button.
+- **Chat alert style** cycles Simplified → Normal → Detailed; Normal is the default.
 - Green means enabled, slate means disabled, red means reset.
 
 ## Chat overhaul

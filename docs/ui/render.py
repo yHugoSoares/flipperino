@@ -388,6 +388,58 @@ def settings_filters():
     image.save(OUT / "settings-filters.png")
 
 
+def settings_alerts():
+    image, draw = canvas()
+    pw = 560
+    px = (1280 - pw) // 2
+    ph = 320
+    py = (720 - ph) // 2
+    right = px + pw
+    sidebar = 112
+    cx = px + sidebar + 14
+    cw = pw - sidebar - 28
+    column = (cw - 16) // 2
+    panel(draw, px, py, pw, ph)
+    draw.rectangle([px + 1, py + 1, right - 2, py + 28], fill=C["header"])
+    draw.rectangle([px + 1, py + 27, right - 2, py + 28], fill=C["gold"])
+    text(draw, (px + 12, py + 7), "SETTINGS", "gold")
+    text(draw, (px + 82, py + 8), "apply on save", "faint", FS)
+    draw.rectangle([px + 1, py + 28, px + sidebar, py + ph - 2], fill=C["alt"])
+    draw.rectangle([px + sidebar - 1, py + 28, px + sidebar, py + ph - 2], fill=C["border"])
+    for i, (label, active) in enumerate((("General", False), ("Filters", False),
+                                          ("Alerts", True), ("Display", False))):
+        button(draw, px + 10, py + 44 + i * 24, sidebar - 20, 20, label,
+               "btn_blue" if active else "btn",
+               "blue" if active else "muted",
+               "blue" if active else "faint", FS)
+
+    text(draw, (cx + 2, py + 50), "Cooldown (seconds)", "faint", FS)
+    draw.rectangle([cx, py + 64, cx + column, py + 82], fill=C["header"], outline=C["border"])
+    text(draw, (cx + 5, py + 67), "15", "text", FS)
+    text(draw, (cx + column + 18, py + 50), "Alerts / minute", "faint", FS)
+    draw.rectangle([cx + column + 16, py + 64, cx + column * 2 + 16, py + 82],
+                   fill=C["header"], outline=C["border"])
+    text(draw, (cx + column + 21, py + 67), "6", "text", FS)
+
+    text(draw, (cx + 2, py + 88), "Chat alert style", "faint", FS)
+    button(draw, cx, py + 102, column, 18, "Chat: Normal", "btn_blue", "blue", "blue", FS)
+
+    text(draw, (cx, py + 136), "TOGGLES", "faint", FS)
+    gap = 6
+    w = (cw - gap * 2) // 3
+    for i, (label, on) in enumerate((("Alerts ON", True), ("Sound ON", True), ("DND OFF", False))):
+        button(draw, cx + (w + gap) * i, py + 152, w, 18, label,
+               "btn_green" if on else "btn", "green" if on else "muted",
+               "green" if on else "faint", FS)
+    text(draw, (cx, py + ph - 46), "DND silences chat and sound without stopping scans.", "faint", FS)
+    bw = max(64, min(104, (cw - 12) // 3))
+    bx = cx + (cw - (bw * 3 + 12)) // 2
+    button(draw, bx, py + ph - 26, bw, 18, "Save", "btn_green", "green", "green")
+    button(draw, bx + bw + 6, py + ph - 26, bw, 18, "Cancel", "btn", "muted", "faint")
+    button(draw, bx + (bw + 6) * 2, py + ph - 26, bw, 18, "Reset", "btn_red", "red", "red")
+    image.save(OUT / "settings-alerts.png")
+
+
 def chat():
     image, draw = canvas(1280, 560)
     draw.rectangle([0, 0, 1280, 560], fill="#0B1620")
@@ -457,5 +509,6 @@ if __name__ == "__main__":
     deal_detail()
     settings()
     settings_filters()
+    settings_alerts()
     chat()
     print("wrote", sorted(p.name for p in OUT.glob("*.png")))
