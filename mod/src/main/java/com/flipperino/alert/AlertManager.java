@@ -15,6 +15,7 @@ public final class AlertManager {
     private final AlertPolicy policy;
     private final Clock clock;
     private FeedStatus lastStatus = FeedStatus.STOPPED;
+    private boolean primed;
 
     public AlertManager(Supplier<FlipperinoConfig> config, AlertSink sink) {
         this(config, sink, new AlertPolicy(), Clock.systemUTC());
@@ -40,7 +41,18 @@ public final class AlertManager {
     }
 
     public void onSnapshot(List<Opportunity> opportunities) {
-        policy.primeSnapshot(opportunities, Instant.now(clock));
+        Instant now = Instant.now(clock);
+        if (!primed) {
+            policy.primeSnapshot(opportunities, now);
+            primed = true;
+            return;
+        }
+        // Local scans and reconnects can deliver a full snapshot. Alert only newly seen ids,
+        // then mark the rest as seen so the next snapshot stays quiet.
+        for (Opportunity opportunity : opportunities) {
+            onOpportunity(opportunity);
+        }
+        policy.primeSnapshot(opportunities, now);
     }
 
     public void onOpportunity(Opportunity opportunity) {

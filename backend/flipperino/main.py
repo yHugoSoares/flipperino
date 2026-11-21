@@ -82,6 +82,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             client = HypixelAuctionsClient(
                 base_url=settings.collector_base_url,
                 user_agent=settings.collector_user_agent,
+                api_key=settings.hypixel_api_key,
             )
             collector = CollectorService(
                 client,

@@ -2,28 +2,30 @@ package com.flipperino.ui;
 
 import com.flipperino.feed.Opportunity;
 import com.flipperino.journal.JournalManager;
-import com.flipperino.rest.RestClient;
+import com.flipperino.market.ExplanationProvider;
 import com.flipperino.rest.ValuationExplanation;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
-import net.minecraft.ChatFormatting;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-/** Full valuation explanation fetched from /valuations/{auction_id}. */
+/** Deal detail: big numbers first, then the reasoning and one-click actions. */
 public final class ExplanationScreen extends Screen {
+    private static final int MAX_PANEL = 560;
+
     private final Screen parent;
     private final Opportunity opportunity;
-    private final RestClient restClient;
+    private final ExplanationProvider explanations;
     private final WatchlistManager watchlist;
     private final JournalManager journal;
+    private final Predicate<String> isActive;
 
-    private Button watchButton;
-    private Button logButton;
+    private FlatButton watchButton;
+    private FlatButton logButton;
     private ValuationExplanation explanation;
     private String error;
     private boolean loading = true;
@@ -32,60 +34,89 @@ public final class ExplanationScreen extends Screen {
     public ExplanationScreen(
             Screen parent,
             Opportunity opportunity,
-            RestClient restClient,
+            ExplanationProvider explanations,
             WatchlistManager watchlist,
-            JournalManager journal) {
-        super(Component.literal("Valuation explanation"));
+            JournalManager journal,
+            Predicate<String> isActive) {
+        super(Component.literal("Deal detail"));
         this.parent = parent;
         this.opportunity = opportunity;
-        this.restClient = restClient;
+        this.explanations = explanations;
         this.watchlist = watchlist;
         this.journal = journal;
+        this.isActive = isActive;
+    }
+
+    private int panelWidth() {
+        return Math.min(this.width - 24, MAX_PANEL);
+    }
+
+    private int panelX() {
+        return (this.width - panelWidth()) / 2;
+    }
+
+    private int panelY() {
+        return Math.max(10, (this.height - panelHeight()) / 2);
+    }
+
+    private int panelHeight() {
+        return Math.min(this.height - 20, 470);
     }
 
     @Override
     protected void init() {
         super.init();
-        int y = this.height - 28;
-        int gap = 8;
-        int buttonWidth = Math.min(90, (this.width - 40 - gap * 4) / 5);
-        int total = buttonWidth * 5 + gap * 4;
-        int x = (this.width - total) / 2;
+        int px = panelX();
+        int py = panelY();
+        int pw = panelWidth();
+        int y = py + panelHeight() - 26;
+        int gap = 6;
+        int width = (pw - 24 - gap * 4) / 5;
+        int x = px + 12;
 
-        addRenderableWidget(Button.builder(Component.literal("Back"), button -> close())
-                .bounds(x, y, buttonWidth, 18)
-                .build());
-        watchButton = addRenderableWidget(Button.builder(watchLabel(), button -> {
+        addRenderableWidget(new FlatButton(x, y, width, 18, Component.literal("Back"),
+                this.font, Theme.BTN, Theme.TEXT, Theme.FAINT, this::close));
+
+        watchButton = addRenderableWidget(new FlatButton(
+                x + (width + gap), y, width, 18, watchLabel(),
+                this.font, Theme.BTN_GOLD, Theme.GOLD, Theme.GOLD,
+                () -> {
                     watchlist.toggle(opportunity.auctionId());
-                    button.setMessage(watchLabel());
-                })
-                .bounds(x + buttonWidth + gap, y, buttonWidth, 18)
-                .build());
+                    watchButton.setMessage(watchLabel());
+                }));
+
         boolean logged = journal.hasEntry(opportunity.auctionId());
-        logButton = addRenderableWidget(Button.builder(
-                        Component.literal(logged ? "Logged" : "Log buy"),
-                        button -> {
-                            if (journal.logPurchase(opportunity, Instant.now())) {
-                                button.setMessage(Component.literal("Logged"));
-                                button.active = false;
-                            }
-                        })
-                .bounds(x + (buttonWidth + gap) * 2, y, buttonWidth, 18)
-                .build());
+        logButton = addRenderableWidget(new FlatButton(
+                x + (width + gap) * 2, y, width, 18,
+                Component.literal(logged ? "Logged" : "Log buy"),
+                this.font, Theme.BTN_BLUE, Theme.BLUE, Theme.BLUE,
+                () -> {
+                    if (journal.logPurchase(opportunity, Instant.now())) {
+                        logButton.setMessage(Component.literal("Logged"));
+                        logButton.active = false;
+                    }
+                }));
         logButton.active = !logged;
-        addRenderableWidget(Button.builder(Component.literal("Reload"), button -> fetch())
-                .bounds(x + (buttonWidth + gap) * 3, y, buttonWidth, 18)
-                .build());
-        Button open = addRenderableWidget(Button.builder(Component.literal("Open"), button -> {
+
+        addRenderableWidget(new FlatButton(
+                x + (width + gap) * 3, y, width, 18, Component.literal("Reload"),
+                this.font, Theme.BTN, Theme.MUTED, Theme.FAINT, this::fetch));
+
+        FlatButton open = addRenderableWidget(new FlatButton(
+                x + (width + gap) * 4, y, width, 18, Component.literal("Open"),
+                this.font, Theme.BTN_GREEN, Theme.GREEN, Theme.GREEN,
+                () -> {
+                    if (!isActive.test(opportunity.auctionId())) {
+                        error = "Auction is no longer active";
+                        return;
+                    }
                     if (this.minecraft.player != null) {
                         clickCommandAction(
                                 this.minecraft.player,
                                 "/viewauction " + opportunity.auctionId(),
                                 this);
                     }
-                })
-                .bounds(x + (buttonWidth + gap) * 4, y, buttonWidth, 18)
-                .build());
+                }));
         open.active = this.minecraft.player != null;
 
         if (!fetched) {
@@ -101,29 +132,74 @@ public final class ExplanationScreen extends Screen {
             int mouseY,
             float delta) {
         super.extractRenderState(extractor, mouseX, mouseY, delta);
-        int contentWidth = Math.min(this.width - 20, 520);
-        int left = (this.width - contentWidth) / 2;
-        int y = 30;
 
-        extractor.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
-        extractor.fill(left - 6, 24, left + contentWidth + 6, this.height - 34, 0x66000000);
+        Theme.dim(extractor, this.width, this.height);
+        int px = panelX();
+        int py = panelY();
+        int pw = panelWidth();
+        int ph = panelHeight();
+        int right = px + pw;
+        Theme.panel(extractor, px, py, pw, ph);
 
-        String name = opportunity.item().name();
-        extractor.text(this.font, Component.literal(name), left, y, 0xFFFFD700);
-        y += 13;
-        extractor.text(this.font, Component.literal(opportunity.item().itemId()
-                        + " | " + opportunity.item().category()
-                        + " | " + opportunity.item().tier()),
-                left, y, 0xFFAAAAAA);
-        y += 18;
+        extractor.fill(px + 1, py + 1, right - 1, py + 40, Theme.HEADER);
+        extractor.fill(px + 1, py + 39, right - 1, py + 40, Theme.BORDER);
+        extractor.text(this.font, Component.literal(truncate(opportunity.item().name(), pw - 130)),
+                px + 14, py + 8, Theme.GOLD);
+        extractor.text(this.font,
+                Component.literal(opportunity.item().itemId() + "  |  "
+                        + opportunity.item().tier() + "  |  " + opportunity.item().category()),
+                px + 14, py + 21, Theme.FAINT);
+
+        String confidence = opportunity.confidence();
+        int confColor = Theme.confidenceColor(confidence);
+        int confWidth = this.font.width(confidence) + 14;
+        Theme.pill(extractor, this.font, confidence.toUpperCase(),
+                right - 14 - confWidth, py + 14, confColor,
+                Theme.confidenceBackground(confidence));
+
+        drawNumbers(extractor, px, py, pw, right);
+        drawBody(extractor, px, py, pw, right);
+    }
+
+    private void drawNumbers(GuiGraphicsExtractor extractor, int px, int py, int pw, int right) {
+        int y = py + 50;
+        int gap = 6;
+        int cardWidth = (pw - 28 - gap * 2) / 3;
+        int x = px + 14;
+
+        card(extractor, x, y, cardWidth, "BUY", Coins.compact(opportunity.buyPrice()), Theme.TEXT);
+        card(extractor, x + cardWidth + gap, y, cardWidth, "RESALE",
+                Coins.compact(opportunity.resale().median()), Theme.BLUE);
+        card(extractor, x + (cardWidth + gap) * 2, y, cardWidth, "PROFIT",
+                (opportunity.netProfit() >= 0 ? "+" : "-")
+                        + Coins.compact(Math.abs(opportunity.netProfit())),
+                Theme.profitColor(opportunity.netProfit()));
+        extractor.fill(px + 14, y + 34, right - 14, y + 35, Theme.withAlpha(Theme.BORDER, 120));
+    }
+
+    private void card(GuiGraphicsExtractor extractor, int x, int y, int width,
+                      String label, String value, int color) {
+        extractor.fill(x, y, x + width, y + 30, Theme.PANEL_ALT);
+        Theme.border(extractor, x, y, width, 30, Theme.BORDER);
+        extractor.text(this.font, Component.literal(label), x + 6, y + 5, Theme.FAINT);
+        extractor.text(this.font, Component.literal(value), x + 6, y + 16, color);
+    }
+
+    private void drawBody(GuiGraphicsExtractor extractor, int px, int py, int pw, int right) {
+        int contentX = px + 14;
+        int contentWidth = pw - 28;
+        int y = py + 92;
 
         if (loading) {
-            extractor.text(this.font, Component.literal("Loading explanation..."), left, y, 0xFFAAAAAA);
+            extractor.text(this.font, Component.literal("Loading reasoning..."),
+                    contentX, y, Theme.MUTED);
             return;
         }
         if (error != null) {
-            extractor.text(this.font, Component.literal(error).withStyle(ChatFormatting.RED),
-                    left, y, 0xFFFF5555);
+            extractor.fill(contentX, y - 3, right - 14, y + 14, Theme.RED_DARK);
+            Theme.border(extractor, contentX, y - 3, contentWidth, 17,
+                    Theme.withAlpha(Theme.RED, 120));
+            extractor.text(this.font, Component.literal(error), contentX + 6, y + 2, Theme.RED);
             return;
         }
         if (explanation == null) {
@@ -131,56 +207,101 @@ public final class ExplanationScreen extends Screen {
         }
 
         ValuationExplanation value = explanation;
-        y = draw(extractor, left, y, "Buy price", Coins.compact(value.buyPrice()) + " coins", 0xFFFFFFFF);
-        y = draw(extractor, left, y, "Resale range",
-                Coins.compact(value.resale().low()) + " / "
-                        + Coins.compact(value.resale().median()) + " / "
-                        + Coins.compact(value.resale().high()) + " coins",
-                0xFFFFFFFF);
-        y = draw(extractor, left, y, "Fees",
+        long fees = value.fees().listing() + value.fees().collection();
+        y = row(extractor, contentX, y, contentWidth,
+                "Resale range",
+                Coins.compact(value.resale().low()) + "  /  "
+                        + Coins.compact(value.resale().median()) + "  /  "
+                        + Coins.compact(value.resale().high()),
+                Theme.TEXT);
+        y = row(extractor, contentX, y, contentWidth,
+                "Fees",
                 Coins.compact(value.fees().listing()) + " listing + "
-                        + Coins.compact(value.fees().collection()) + " collection = "
-                        + Coins.compact(value.fees().total()),
-                0xFFFFFFFF);
-        long netProfit = opportunity.netProfit();
-        long percent = Math.round(opportunity.margin() * 100.0);
-        y = draw(extractor, left, y, "Net profit (median)",
-                (netProfit >= 0 ? "+" : "-") + Coins.compact(Math.abs(netProfit))
-                        + " coins (" + percent + "%)",
-                netProfit >= 0 ? 0xFF55FF55 : 0xFFFF5555);
-        y = draw(extractor, left, y, "Comparables",
-                value.comparables().count() + " in "
+                        + Coins.compact(value.fees().collection()) + " tax = "
+                        + Coins.compact(fees),
+                Theme.ORANGE);
+        y = row(extractor, contentX, y, contentWidth,
+                "Comparables",
+                value.comparables().count() + " sold in "
                         + value.comparables().windowHours() + "h"
-                        + (value.comparables().recencyWeighted() ? ", recency-weighted" : ""),
-                0xFFFFFFFF);
-        y = draw(extractor, left, y, "Confidence", value.confidence(), confidenceColor(value.confidence()));
-        y = draw(extractor, left, y, "Expected hold",
-                String.format(java.util.Locale.ROOT, "%.1fh", opportunity.expectedHoldHours()),
-                0xFFFFFFFF);
-        y = draw(extractor, left, y, "Model",
-                value.modelVersion() + " | " + value.computedAt(),
-                0xFFAAAAAA);
+                        + (value.comparables().recencyWeighted() ? " (weighted)" : ""),
+                Theme.TEXT);
+        y = row(extractor, contentX, y, contentWidth,
+                "Expected hold",
+                String.format(java.util.Locale.ROOT, "%.0fh", opportunity.expectedHoldHours()),
+                Theme.TEXT);
 
-        String warnings = value.warnings().isEmpty() ? "none" : String.join(", ", value.warnings());
-        y = draw(extractor, left, y, "Warnings", warnings,
-                value.warnings().isEmpty() ? 0xFF55FF55 : 0xFFFFAA00);
+        y += 2;
+        extractor.fill(contentX, y, right - 14, y + 1, Theme.withAlpha(Theme.BORDER, 120));
+        y += 8;
+        extractor.text(this.font, Component.literal("WHY THIS FLIP"), contentX, y, Theme.GOLD);
+        y += 13;
 
-        y += 6;
-        extractor.text(this.font, Component.literal("Reasoning"), left, y, 0xFFDDDDDD);
-        y += 12;
-        int bottomLimit = this.height - 40;
+        int bottom = py + panelHeight() - 34;
+        int bulletWidth = contentWidth - 10;
         for (String line : value.reasoning()) {
             List<FormattedCharSequence> wrapped = this.font.split(
-                    Component.literal("- " + line),
-                    contentWidth - 4);
+                    Component.literal(line), bulletWidth);
+            boolean first = true;
             for (FormattedCharSequence sequence : wrapped) {
-                if (y > bottomLimit) {
+                if (y > bottom) {
                     return;
                 }
-                extractor.text(this.font, sequence, left, y, 0xFFAAAAAA);
+                if (first) {
+                    extractor.fill(contentX, y + 3, contentX + 3, y + 6, Theme.GREEN);
+                }
+                extractor.text(this.font, sequence, contentX + 9, y, Theme.MUTED);
                 y += 11;
+                first = false;
             }
         }
+
+        y += 4;
+        if (y < bottom - 44) {
+            extractor.fill(contentX, y, right - 14, y + 1, Theme.withAlpha(Theme.BORDER, 120));
+            y += 8;
+            extractor.text(this.font, Component.literal("PLAN"), contentX, y, Theme.GOLD);
+            y += 13;
+            extractor.text(this.font,
+                    Component.literal("Buy at " + Coins.compact(opportunity.buyPrice())
+                            + ", relist near " + Coins.compact(opportunity.resale().median())
+                            + " (" + Math.round(opportunity.margin() * 100) + "% margin)."),
+                    contentX, y, Theme.TEXT);
+            y += 12;
+            extractor.text(this.font,
+                    Component.literal("Expected hold ~"
+                            + String.format(java.util.Locale.ROOT, "%.0fh",
+                                    opportunity.expectedHoldHours())
+                            + ". You confirm every purchase in game."),
+                    contentX, y, Theme.MUTED);
+            y += 12;
+        }
+
+        if (!value.warnings().isEmpty()) {
+            y += 3;
+            int x = contentX;
+            for (String warning : value.warnings()) {
+                int width = this.font.width(warning) + 10;
+                if (x + width > right - 14) {
+                    x = contentX;
+                    y += 14;
+                }
+                if (y > bottom) {
+                    return;
+                }
+                Theme.pill(extractor, this.font, warning, x, y,
+                        Theme.ORANGE, Theme.ORANGE_DARK);
+                x += width + 4;
+            }
+        }
+    }
+
+    private int row(GuiGraphicsExtractor extractor, int x, int y, int width,
+                    String label, String value, int color) {
+        extractor.text(this.font, Component.literal(label), x, y, Theme.FAINT);
+        extractor.text(this.font, Component.literal(truncate(value, width - 104)),
+                x + 104, y, color);
+        return y + 13;
     }
 
     @Override
@@ -188,30 +309,19 @@ public final class ExplanationScreen extends Screen {
         close();
     }
 
-    private int draw(
-            GuiGraphicsExtractor extractor,
-            int left,
-            int y,
-            String label,
-            String value,
-            int color) {
-        extractor.text(this.font, Component.literal(label + ": "), left, y, 0xFFAAAAAA);
-        extractor.text(this.font, Component.literal(value), left + 110, y, color);
-        return y + 13;
+    private void close() {
+        this.minecraft.setScreenAndShow(parent);
     }
 
-    private static int confidenceColor(String confidence) {
-        return switch (confidence) {
-            case "high" -> 0xFF55FF55;
-            case "med" -> 0xFFFFAA00;
-            default -> 0xFFFF5555;
-        };
+    private Component watchLabel() {
+        return Component.literal(watchlist.contains(opportunity.auctionId())
+                ? "Unwatch" : "Watch");
     }
 
     private void fetch() {
         loading = true;
         error = null;
-        restClient.fetchExplanation(opportunity.auctionId(), result -> {
+        explanations.fetchExplanation(opportunity.auctionId(), result -> {
             loading = false;
             if (result.isSuccess()) {
                 explanation = result.value();
@@ -221,15 +331,17 @@ public final class ExplanationScreen extends Screen {
         });
     }
 
-    private Component watchLabel() {
-        return Component.literal(
-                        watchlist.contains(opportunity.auctionId()) ? "Unwatch" : "Watch")
-                .withStyle(watchlist.contains(opportunity.auctionId())
-                        ? ChatFormatting.GOLD
-                        : ChatFormatting.GRAY);
-    }
-
-    private void close() {
-        this.minecraft.setScreenAndShow(parent);
+    private String truncate(String text, int maxWidth) {
+        if (text == null) {
+            return "";
+        }
+        if (this.font.width(text) <= maxWidth) {
+            return text;
+        }
+        String result = text;
+        while (result.length() > 1 && this.font.width(result + "...") > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result + "...";
     }
 }

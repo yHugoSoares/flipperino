@@ -1,0 +1,40 @@
+# Commands
+
+All Flipperino commands are **client-side**. They do not require OP, a server plugin, or any
+permission. Run them from the chat box while connected to a world.
+
+| Command | Action |
+| --- | --- |
+| `/flipperino` | Open the flip list (same as `list`) |
+| `/flipperino list` | Open the flip list |
+| `/flipperino settings` | Open filters, alert settings, and scan cadence |
+| `/flipperino journal` | Open the trade journal |
+| `/flipperino status` | Show feed status, opportunity count, active BIN count, last scan, last error |
+| `/flipperino scan` | Force a full market scan immediately |
+| `/flipperino open <auctionId>` | Run `/viewauction` only if the local market still sees it |
+| `/flipperino why <auctionId>` | Open the valuation breakdown for a deal |
+| `/flipperino watch <auctionId>` | Add an auction to the watchlist |
+| `/flipperino unwatch <auctionId>` | Remove an auction from the watchlist |
+| `/flipperino dnd` | Toggle do-not-disturb |
+| `/flipperino help` | Print the command list in chat |
+
+## Examples
+
+```text
+/flipperino
+/flipperino settings
+/flipperino scan
+/flipperino status
+/flipperino watch 0086c129633945a2ac497432dec6643b
+/flipperino unwatch 0086c129633945a2ac497432dec6643b
+```
+
+## Notes
+
+- The flip list, settings screen, and journal each have a **Close** button.
+- `scan` starts a full page fetch in the background. The fast poll continues on its own cadence.
+- `status` is useful when you expect opportunities but the list is empty; it reports the last scan
+  time and any fetch error.
+- Alerts are clickable chat messages. Clicking one runs `/viewauction <auctionId>`; it never buys,
+  bids, or claims anything.
+- No keybind is required or registered. If another mod binds the same keys, use the commands.

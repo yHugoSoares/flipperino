@@ -4,6 +4,7 @@ import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.EnvelopeParser;
 import com.flipperino.feed.FeedUrl;
 import com.flipperino.feed.Opportunity;
+import com.flipperino.market.ExplanationProvider;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,7 +26,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 
 /** Minimal async REST client for explanations and a manual flip-list refresh. */
-public final class RestClient {
+public final class RestClient implements ExplanationProvider {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final Supplier<FlipperinoConfig> config;

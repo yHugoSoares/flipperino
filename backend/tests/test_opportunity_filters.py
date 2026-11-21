@@ -133,6 +133,16 @@ def test_matches_filters_is_consistent_with_ranking() -> None:
     assert matches_filters(item, OpportunityFilters(min_profit=2_000_000)) is False
 
 
+def test_default_filters_require_medium_confidence() -> None:
+    low = _opportunity(confidence=Confidence.LOW, net_profit=5_000_000)
+    medium = _opportunity(auction_id="b", confidence=Confidence.MED, net_profit=1_000_000)
+
+    ranked = rank_opportunities([low, medium], OpportunityFilters())
+
+    assert [item.auction_id for item in ranked] == ["b"]
+    assert parse_query_filters({}).min_confidence is Confidence.MED
+
+
 def test_parse_query_filters_accepts_comma_lists_and_caps() -> None:
     filters = parse_query_filters(
         {

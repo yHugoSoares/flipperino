@@ -41,6 +41,7 @@ class ReplayService:
             valuation = await self._valuations.value_listing(
                 listing,
                 as_of=target.first_seen_at,
+                use_market_ceiling=False,
             )
             estimate = valuation.estimate
             if estimate is None:

@@ -3,6 +3,56 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
+## [1.0.0] - 2026-11-21
+
+### Added — Standalone 1.0.0
+
+- **No Docker/backend required for the mod.** The client now scans the public Hypixel auction API
+  directly, decodes `item_bytes` locally with Minecraft NBT, hashes canonical features, and values
+  the active BIN market.
+- Full snapshot every 60s with concurrent page fetches; page-0 fast poll every 5s; NBT decoded only
+  for unseen auction ids.
+- Active-market valuation: cheapest identical BIN vs next-cheapest, with listing/collection fees,
+  confidence and risk flags. No stale sold-comp can inflate a listing.
+- Slash-command UI replaces keybinds: `/flipperino list`, `settings`, `journal`, `status`, `scan`,
+  `watch`, `unwatch`, `dnd`, `help`.
+- Config simplified to filters, alerts, scan cadence, HUD, and limits; no server URL in the file.
+- Hypixel API key is never used by the mod; the optional backend now sends it server-side when
+  configured.
+- Mod tests for local NBT parsing, feature hashing, active-gap valuation, page parsing, alerts,
+  config, journal, and UI models (71 tests).
+- Pet market comparisons group by type + tier + level, ignoring held items and candy. This removes
+  false positives such as a 41M Lvl 100 Flying Fish with a souvenir versus a 41.96M no-held copy.
+- Added local sold history from the public ended-auction feed (`flipperino-sales.json`). Resale is
+  capped by both the next active BIN and recency-weighted sold comps.
+- Restored single-listing flips for tightly priced item families (>=10 active, IQR/median <= 0.35)
+  so liquid items with no identical competitor are not ignored. Wide variants such as Hyperion are
+  excluded, gaps above 4x are rejected, and a 1% relist undercut is applied.
+
+### Changed — interface
+
+- Redesigned every screen around a shared palette and flat colored buttons. The flip board is now a
+  menu with a left rail (Flips, Watched, Journal, Settings, Help), confidence bars, zebra rows and
+  a per-row watch toggle.
+- Settings is sectioned into General, Filters, Alerts and Display instead of one long form.
+- Chat alerts are a three-line card with a gold `»` prefix and clickable `[Open] [Why] [Watch]`.
+  Added `/flipperino why <auctionId>` to open the valuation breakdown from chat.
+- Added rendered previews in `docs/ui.md` and `docs/ui/render.py`.
+
+### Fixed — market data integrity
+
+- Collector no longer crashes on an auction that reappears after being marked expired; it updates
+  the existing row instead of inserting a duplicate primary key. This also restores fresh market
+  data after a failed cycle.
+- Rankings now require the target to be the cheapest **fresh** identical active BIN, and the resale
+  estimate is capped at the next-cheapest identical active BIN. A 200M comp can no longer make a
+  120M listing look like a 70M profit while the live market is lower.
+- Opportunities require at least 3 comparable sales. Single-comparable listings are available in
+  explanations but never ranked or alerted.
+- API `min_confidence` defaults to `med`; `low` is explicitly opt-in.
+- Stale active listings (not observed in 10 minutes) are excluded from valuation and ranking.
+- Added migration `0005_market_ceiling` and `market_ceiling` on valuations.
+
 ## [0.9.0] - 2026-11-21
 
 ### Added — Milestone 9: hardening and operations

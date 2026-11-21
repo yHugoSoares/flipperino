@@ -1,5 +1,9 @@
 # API and feed
 
+This document describes the **optional backend API** in `/backend`. The shipping mod is standalone
+and does not use these endpoints. The backend is useful for historical comparables, replay, and
+multi-client feeds.
+
 Base URL for local Docker Compose: `http://127.0.0.1:8000` (or `FLIPPERINO_API_PORT`). There is no
 authentication in the MVP; run it locally or behind your own reverse proxy. The mod never sends
 game actions to this API.
@@ -12,7 +16,7 @@ REST and WebSocket endpoints share the same query parameters:
 | --- | --- | --- |
 | `min_profit` | integer coins | Minimum `netProfit` |
 | `min_margin` | 0–1 | Minimum net margin |
-| `min_confidence` | `low`, `med`, `high` | Minimum confidence |
+| `min_confidence` | `low`, `med`, `high` | Minimum confidence; default `med` |
 | `max_price` | integer coins | Maximum buy price |
 | `purse` | integer coins | Hard purse cap; combined with `max_price` by taking the lower |
 | `categories` | comma list | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR` |
