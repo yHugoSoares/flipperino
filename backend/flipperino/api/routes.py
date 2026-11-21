@@ -3,11 +3,13 @@ import logging
 from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException, Path, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from sqlalchemy import text
 
+from ..config import get_settings
 from ..opportunities.filters import OpportunityFilters, parse_query_filters
 from ..opportunities.hub import HubSubscription, OpportunityHub
 from ..opportunities.service import OpportunityService
@@ -15,6 +17,7 @@ from ..opportunities.service import OpportunityService
 logger = logging.getLogger(__name__)
 router = APIRouter()
 HEARTBEAT_SECONDS = 20
+MAX_CLIENT_MESSAGE_CHARS = 1024
 
 
 def _service(request: Request) -> OpportunityService:
@@ -45,6 +48,30 @@ def _envelope(
         "ts": datetime.now(UTC).isoformat(),
         "sequence": sequence,
         "payload": payload,
+    }
+
+
+def _origin_allowed(origin: str | None) -> bool:
+    """Reject cross-site WebSocket origins unless they are explicitly allowlisted.
+
+    Browser WebSockets are not protected by the same-origin policy, so a page on any site could
+    otherwise open a socket to the local API. Non-browser clients (the mod) send no Origin header
+    and are allowed. Local development origins are allowed by default.
+    """
+
+    if not origin:
+        return True
+    allowed = get_settings().allowed_origin_set()
+    normalized = origin.strip().lower()
+    if "*" in allowed:
+        return True
+    if allowed:
+        return normalized in allowed
+    parsed = urlparse(normalized)
+    return parsed.scheme in {"http", "https"} and parsed.hostname in {
+        "localhost",
+        "127.0.0.1",
+        "::1",
     }
 
 
@@ -101,6 +128,19 @@ async def valuation_explanation(
 
 @router.websocket("/ws/opportunities")
 async def opportunities_socket(websocket: WebSocket) -> None:
+    if not _origin_allowed(websocket.headers.get("origin")):
+        logger.warning("rejected WebSocket from origin %s", websocket.headers.get("origin"))
+        await websocket.accept()
+        await websocket.send_json(
+            _envelope(
+                "error",
+                {"code": "ORIGIN_NOT_ALLOWED", "message": "origin is not allowed"},
+                0,
+            )
+        )
+        await websocket.close(code=1008)
+        return
+
     try:
         filters = parse_query_filters(websocket.query_params)
     except (ValueError, ValidationError) as exc:
@@ -126,45 +166,72 @@ async def opportunities_socket(websocket: WebSocket) -> None:
         await websocket.close(code=1011)
         return
 
+    state = websocket.app.state
+    active = getattr(state, "ws_connections", 0)
+    if active >= get_settings().max_ws_connections:
+        logger.warning("rejected WebSocket from %s: connection limit reached", websocket.client)
+        await websocket.send_json(
+            _envelope(
+                "error",
+                {
+                    "code": "TOO_MANY_CONNECTIONS",
+                    "message": "connection limit reached",
+                },
+                0,
+            )
+        )
+        await websocket.close(code=1013)
+        return
+    state.ws_connections = active + 1
+
     logger.info("ws connected from %s filters=%s", websocket.client, filters)
 
     try:
-        snapshot = await service.rank(filters)
-    except Exception:
-        logger.exception("failed to build WebSocket snapshot; falling back to cached hub data")
-        snapshot = hub.snapshot(filters)
+        try:
+            snapshot = await service.rank(filters)
+        except Exception:
+            logger.exception(
+                "failed to build WebSocket snapshot; falling back to cached hub data"
+            )
+            snapshot = hub.snapshot(filters)
 
-    await websocket.send_json(
-        _envelope(
-            "snapshot",
-            {
-                "opportunities": [opportunity.as_payload() for opportunity in snapshot],
-                "count": len(snapshot),
-            },
-            hub.sequence,
+        await websocket.send_json(
+            _envelope(
+                "snapshot",
+                {
+                    "opportunities": [opportunity.as_payload() for opportunity in snapshot],
+                    "count": len(snapshot),
+                },
+                hub.sequence,
+            )
         )
-    )
 
-    subscription = hub.subscribe(filters)
-    sender = asyncio.create_task(_send_loop(websocket, subscription, hub))
-    try:
-        while True:
-            message = await websocket.receive_text()
-            if message.strip().lower() == "ping":
-                await websocket.send_json(
-                    _envelope(
-                        "heartbeat",
-                        {"serverTime": datetime.now(UTC).isoformat()},
-                        hub.sequence,
+        subscription = hub.subscribe(filters)
+        sender = asyncio.create_task(_send_loop(websocket, subscription, hub))
+        try:
+            while True:
+                message = await websocket.receive_text()
+                if len(message) > MAX_CLIENT_MESSAGE_CHARS:
+                    logger.warning("closing WebSocket after an oversized client message")
+                    await websocket.close(code=1009)
+                    break
+                if message.strip().lower() == "ping":
+                    await websocket.send_json(
+                        _envelope(
+                            "heartbeat",
+                            {"serverTime": datetime.now(UTC).isoformat()},
+                            hub.sequence,
+                        )
                     )
-                )
-    except WebSocketDisconnect:
-        pass
+        except WebSocketDisconnect:
+            pass
+        finally:
+            hub.unsubscribe(subscription)
+            sender.cancel()
+            with suppress(asyncio.CancelledError):
+                await sender
     finally:
-        hub.unsubscribe(subscription)
-        sender.cancel()
-        with suppress(asyncio.CancelledError):
-            await sender
+        state.ws_connections = max(0, getattr(state, "ws_connections", 1) - 1)
         logger.info("ws disconnected from %s", websocket.client)
 
 

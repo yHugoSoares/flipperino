@@ -1,6 +1,7 @@
 package com.flipperino.journal;
 
 import com.flipperino.feed.Opportunity;
+import com.flipperino.util.AuctionIds;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
@@ -54,7 +55,7 @@ public final class JournalManager {
     }
 
     public synchronized boolean logPurchase(Opportunity opportunity, Instant now) {
-        if (hasEntry(opportunity.auctionId())) {
+        if (opportunity == null || !opportunity.isValid() || hasEntry(opportunity.auctionId())) {
             return false;
         }
         entries.add(JournalEntry.fromOpportunity(opportunity, now));
@@ -96,7 +97,9 @@ public final class JournalManager {
             Data data = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), Data.class);
             if (data != null && data.entries != null) {
                 for (JournalEntry entry : data.entries) {
-                    if (entry != null && entry.id != null && entry.auctionId != null) {
+                    if (entry != null
+                            && entry.id != null
+                            && AuctionIds.isValid(entry.auctionId)) {
                         entries.add(entry);
                     }
                 }

@@ -1,10 +1,13 @@
 from collections.abc import Mapping, Sequence
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..normalizer.categories import Category
 from ..valuation.types import Confidence
 from .types import Opportunity
+
+ItemId = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 
 _CONFIDENCE_ORDER: dict[Confidence, int] = {
     Confidence.LOW: 0,
@@ -21,9 +24,9 @@ class OpportunityFilters(BaseModel):
     min_confidence: Confidence = Confidence.MED
     max_price: int | None = Field(default=None, ge=0)
     purse: int | None = Field(default=None, ge=0)
-    categories: list[Category] = Field(default_factory=list)
-    blacklist: list[str] = Field(default_factory=list)
-    whitelist: list[str] = Field(default_factory=list)
+    categories: list[Category] = Field(default_factory=list, max_length=3)
+    blacklist: list[ItemId] = Field(default_factory=list, max_length=128)
+    whitelist: list[ItemId] = Field(default_factory=list, max_length=128)
     limit: int = Field(default=100, ge=1, le=500)
 
 

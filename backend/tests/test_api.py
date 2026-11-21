@@ -242,3 +242,64 @@ def test_websocket_emits_heartbeat(
 
     _validate("ws-envelope", heartbeat)
     assert heartbeat["type"] == "heartbeat"
+
+
+def test_rejects_untrusted_host_headers(client: TestClient) -> None:
+    response = client.get("/opportunities", headers={"host": "attacker.example"})
+
+    assert response.status_code == 400
+
+
+def test_security_headers_are_present(client: TestClient) -> None:
+    response = client.get("/healthz")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_rejects_oversized_filter_values(client: TestClient) -> None:
+    too_many = ",".join(f"ITEM_{index}" for index in range(129))
+    too_long = "X" * 65
+
+    assert client.get("/opportunities", params={"blacklist": too_many}).status_code == 422
+    assert client.get("/opportunities", params={"whitelist": too_long}).status_code == 422
+
+
+def test_websocket_rejects_cross_site_origin(client: TestClient) -> None:
+    with client.websocket_connect(
+        "/ws/opportunities",
+        headers={"origin": "https://attacker.example"},
+    ) as websocket:
+        error = websocket.receive_json()
+
+    assert error["type"] == "error"
+    assert error["payload"]["code"] == "ORIGIN_NOT_ALLOWED"
+
+
+def test_websocket_allows_local_browser_origin(client: TestClient) -> None:
+    with client.websocket_connect(
+        "/ws/opportunities",
+        headers={"origin": "http://localhost:3000"},
+    ) as websocket:
+        message = websocket.receive_json()
+
+    assert message["type"] == "snapshot"
+
+
+def test_websocket_connection_limit(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("FLIPPERINO_MAX_WS_CONNECTIONS", "1")
+    get_settings.cache_clear()
+    try:
+        with client.websocket_connect("/ws/opportunities") as first:
+            assert first.receive_json()["type"] == "snapshot"
+            with client.websocket_connect("/ws/opportunities") as second:
+                error = second.receive_json()
+        assert error["type"] == "error"
+        assert error["payload"]["code"] == "TOO_MANY_CONNECTIONS"
+    finally:
+        get_settings.cache_clear()

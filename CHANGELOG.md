@@ -3,6 +3,25 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
+## [Unreleased]
+
+### Security — hardening audit
+
+- Auction ids are validated at every trust boundary (API pages, ended feed, backend envelopes,
+  local JSON files) before they can reach a chat or client command. This closes a command-injection
+  path where a hostile feed could embed spaces, newlines, or path characters in an id.
+- Mod HTTP responses are size-capped and NBT decoding uses a bounded `NbtAccounter`; a gzip bomb or
+  oversized payload can no longer exhaust the client heap.
+- Backend NBT decoding caps encoded, decoded, and decompressed sizes and rejects gzip bombs.
+- Backend requests must pass a Host allowlist (DNS-rebinding protection) and WebSocket connections
+  are origin-checked, connection-limited, and bounded in client message size.
+- Query filter lists are length-bounded before ranking work starts.
+- API responses send `nosniff`, frame-denial, no-referrer, and no-store headers.
+- Gradle wrapper restored to the official 9.8.2 artifact with a pinned distribution checksum.
+- CI now fails if RAT-style APIs (process execution, reflection loaders, session/token access,
+  environment reads) or unexpected network destinations appear in the mod source.
+- GitHub Actions are pinned to commit SHAs and Dependabot tracks actions, pip, and Gradle updates.
+
 ## [1.0.0] - 2026-11-21
 
 ### Added — Standalone 1.0.0

@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     collector_base_url: str = "https://api.hypixel.net"
     collector_user_agent: str = "Flipperino/0.9 (auction flip detector)"
 
+    # The API is local-only by default. Host validation blocks DNS-rebinding requests and
+    # browser origins are checked before a WebSocket is served.
+    allowed_hosts: str = "localhost,127.0.0.1,[::1],testserver"
+    allowed_origins: str = ""
+    max_ws_connections: int = Field(default=64, ge=1)
+
     normalizer_batch_size: int = Field(default=1000, ge=1)
     normalizer_interval_seconds: int = Field(default=10, ge=1)
 
@@ -40,6 +46,13 @@ class Settings(BaseSettings):
 
     retention_days: int = Field(default=30, ge=1)
     cleanup_interval_hours: int = Field(default=24, ge=1)
+
+    def allowed_host_list(self) -> list[str]:
+        values = [item.strip().lower() for item in self.allowed_hosts.split(",") if item.strip()]
+        return values or ["localhost", "127.0.0.1", "testserver"]
+
+    def allowed_origin_set(self) -> set[str]:
+        return {item.strip().lower() for item in self.allowed_origins.split(",") if item.strip()}
 
 
 @lru_cache(maxsize=1)

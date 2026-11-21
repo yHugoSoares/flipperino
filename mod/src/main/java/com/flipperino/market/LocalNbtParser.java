@@ -23,6 +23,9 @@ public final class LocalNbtParser {
     private static final String VERSION = "local-v1";
     private static final Pattern LEVEL = Pattern.compile("\\[Lvl\\s+(\\d+)\\]");
     private static final Pattern COLOR = Pattern.compile("§.");
+    /** Item payloads are normally a few KiB; cap both the encoded text and decoded NBT. */
+    private static final int MAX_ENCODED_CHARS = 4 * 1024 * 1024;
+    private static final long MAX_DECODED_BYTES = 16L * 1024 * 1024;
 
     private LocalNbtParser() {
     }
@@ -31,16 +34,19 @@ public final class LocalNbtParser {
             String itemName,
             String tier,
             String itemBytes) {
-        if (itemBytes == null || itemBytes.isBlank()) {
+        if (itemBytes == null || itemBytes.isBlank() || itemBytes.length() > MAX_ENCODED_CHARS) {
             return null;
         }
 
         CompoundTag extra;
         try {
             byte[] compressed = Base64.getDecoder().decode(itemBytes);
+            if (compressed.length > MAX_DECODED_BYTES) {
+                return null;
+            }
             CompoundTag root = NbtIo.readCompressed(
                     new ByteArrayInputStream(compressed),
-                    NbtAccounter.unlimitedHeap());
+                    NbtAccounter.create(MAX_DECODED_BYTES));
             ListTag stacks = root.getListOrEmpty("i");
             if (stacks.size() == 0) {
                 return null;

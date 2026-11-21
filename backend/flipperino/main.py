@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncEngine
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .api.routes import router
 from .collector.client import HypixelAuctionsClient
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.hub = None
     app.state.opportunity_service = None
     app.state.engine = None
+    app.state.ws_connections = 0
 
     if settings.database_url:
         engine = build_engine(settings)
@@ -165,11 +167,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
     app = FastAPI(
         title="Flipperino API",
-        version=get_settings().service_version,
+        version=settings.service_version,
         description="Auction data, valuations, and the ranked opportunity feed.",
         lifespan=lifespan,
+    )
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=settings.allowed_host_list(),
     )
     app.include_router(router)
 
@@ -184,6 +191,10 @@ def create_app() -> FastAPI:
         except Exception:
             logger.exception("request failed: %s %s", request.method, request.url.path)
             raise
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Cache-Control", "no-store")
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         level = (
             logging.DEBUG

@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 /** Minimal async REST client for explanations and a manual flip-list refresh. */
 public final class RestClient implements ExplanationProvider {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
     private final Supplier<FlipperinoConfig> config;
     private final Executor uiExecutor;
@@ -173,14 +174,19 @@ public final class RestClient implements ExplanationProvider {
             return;
         }
 
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())
                 .thenAccept(response -> {
                     if (response.statusCode() != 200) {
                         deliver(callback, Result.fail("HTTP " + response.statusCode()));
                         return;
                     }
+                    byte[] body = response.body();
+                    if (body.length > MAX_RESPONSE_BYTES) {
+                        deliver(callback, Result.fail("response too large"));
+                        return;
+                    }
                     try {
-                        deliver(callback, parser.parse(response.body()));
+                        deliver(callback, parser.parse(new String(body, StandardCharsets.UTF_8)));
                     } catch (RuntimeException exception) {
                         logger.warn("failed to parse {}: {}", url, exception.getMessage());
                         deliver(callback, Result.fail("invalid response"));

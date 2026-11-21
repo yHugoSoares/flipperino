@@ -35,19 +35,25 @@ Implementation rules for this feature (Milestone 6):
 - It must not chain commands, retry, or run on a timer.
 - It must be a direct response to a user click, never an automatic reaction to a new opportunity.
 
-Implemented as `ClickEvent.RunCommand("/viewauction <id>")` on the chat line and
-`Screen.clickCommandAction` from the explanation panel. No packet or container interaction code
-exists in the mod. The trade journal is manual: purchases are logged from a button, and sales
-require an entered price. No chat scraping or purchase detection is used.
+Implemented as `ClickEvent.RunCommand("/flipperino open <id>")` on the chat line and
+`Screen.clickCommandAction` from the explanation panel. The command validates that the id is safe
+and still active before sending the same `/viewauction <id>` the player could type manually. No
+packet or container interaction code exists in the mod. The trade journal is manual: purchases are
+logged from a button, and sales require an entered price. No chat scraping or purchase detection is
+used.
 
 ## Network policy
 
-- The mod connects only to the Flipperino backend. It never calls `api.hypixel.net`.
-- The backend uses public, documented endpoints and honors cache headers, `429` responses, and
-  `Retry-After`.
-- The Hypixel API key, if configured, lives in `.env` / deployment secrets and is never baked into
-  an image, logged, or sent to clients.
+- The shipping mod is standalone and reads public auction data directly from `api.hypixel.net`.
+  It sends no player identity, UUID, session token, chat, inventory, or game-connection data.
+- The optional backend also uses the same public, documented endpoints and honors cache headers,
+  `429` responses, and `Retry-After`.
+- The mod never sends the Hypixel API key. If a key is configured for the optional backend, it lives
+  in `.env` / deployment secrets and is never baked into an image, logged, or sent to clients.
 - The repository contains only `.env.example` with placeholder values.
+- The only writable locations are the Fabric config directory (`config/flipperino*.json`) and
+  standard temporary files created by the build/test tooling. The mod never writes to game files,
+  launcher profiles, or the user's home directory.
 
 ## Audit checklist
 
@@ -58,13 +64,16 @@ Reviewers should be able to confirm each item by reading code:
    command path.
 3. No scheduled tasks that act without a user gesture.
 4. No reflection into GUI internals to trigger slot actions.
-5. Mod network layer has no Hypixel hostnames or API keys.
+5. The mod network layer talks only to `api.hypixel.net` (hardcoded) and contains no API keys,
+   session tokens, or dynamic code loading. Remote auction ids are validated before they are used
+   in any command string.
 6. Every user-visible action that changes game state is absent from the codebase.
 
 A useful grep baseline:
 
 ```bash
 rg -n "setKeyPressed|InputUtil|Robot|sendPacket|interactBlock|clickSlot|Container" mod/src
+rg -n "ProcessBuilder|Runtime\\.getRuntime|Class\\.forName|URLClassLoader|getSession|accessToken|Clipboard|getenv" mod/src
 ```
 
 Hits must be justified in review; a display-only mod should have none in gameplay paths.

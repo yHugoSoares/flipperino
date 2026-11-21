@@ -46,6 +46,9 @@ All backend settings use the `FLIPPERINO_` prefix and can be placed in `.env`:
 | `FLIPPERINO_CLEANUP_INTERVAL_HOURS` | `24` | Cleanup cadence |
 | `HYPIXEL_API_KEY` | — | Optional; server-side only |
 | `FLIPPERINO_API_PORT` | `8000` | Host port published by Compose |
+| `FLIPPERINO_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1],testserver` | Host header allowlist (DNS-rebinding protection) |
+| `FLIPPERINO_ALLOWED_ORIGINS` | — | Extra WebSocket origins; empty allows only non-browser clients and localhost pages |
+| `FLIPPERINO_MAX_WS_CONNECTIONS` | `64` | Concurrent WebSocket limit per API worker |
 
 The collector is opt-in so CI and local UI work never call Hypixel by accident.
 
@@ -104,9 +107,25 @@ Raw auction JSON is stored inside `auctions`; deleting an old auction removes it
 
 - There is **no authentication** on the MVP API. Bind to localhost or put it behind an authenticated
   reverse proxy with TLS before exposing it.
+- Compose publishes the API on `127.0.0.1` only. Host-header validation rejects requests whose
+  `Host` is not in `FLIPPERINO_ALLOWED_HOSTS`, which blocks DNS-rebinding attempts against the
+  local service. If you deliberately expose the API behind a reverse proxy, add that proxy's public
+  hostname to the allowlist (never use `*` on an untrusted network).
+- Browser WebSockets are origin-checked. Only non-browser clients (such as the mod, which sends no
+  `Origin`) and localhost pages are accepted by default. Add trusted remote UI origins to
+  `FLIPPERINO_ALLOWED_ORIGINS` explicitly; `*` disables the check and should only be used behind
+  another access control layer.
+- Concurrent WebSocket connections are capped by `FLIPPERINO_MAX_WS_CONNECTIONS`.
+- Responses set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`.
+- Query filters are length-bounded so a single request cannot force unbounded ranking work.
+- Auction NBT is decoded with encoded, decoded, and decompressed-size limits; a malformed or
+  compressed payload cannot expand into unbounded memory.
 - The Hypixel API key, if used, stays in the backend environment. It must never be shipped in the
-  mod or committed.
-- The mod connects only to the configured backend; it never talks to Hypixel.
+  mod or committed. The collector refuses to send the key to a non-HTTPS base URL.
+- The shipping mod is standalone and reads public auction data directly from `api.hypixel.net`;
+  the optional backend is used only for historical comparables and multi-client feeds. Neither
+  path sends the player's identity, session token, or game connection data.
 - PostgreSQL is not published to the host by Compose.
 
 ## Backups

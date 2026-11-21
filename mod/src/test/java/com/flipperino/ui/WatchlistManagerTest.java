@@ -41,4 +41,13 @@ class WatchlistManagerTest {
 
         assertEquals(0, manager.size());
     }
+
+    @Test
+    void rejectsUnsafeAuctionIds() {
+        WatchlistManager manager = new WatchlistManager(directory.resolve("watchlist.json"));
+
+        assertFalse(manager.toggle("auction-1 /op attacker"));
+        assertFalse(manager.toggle(""));
+        assertEquals(0, manager.size());
+    }
 }

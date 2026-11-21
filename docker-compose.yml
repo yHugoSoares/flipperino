@@ -24,11 +24,14 @@ services:
       [
         "sh",
         "-c",
-        "alembic upgrade head && exec uvicorn flipperino.main:app --host 0.0.0.0 --port 8000",
+        "alembic upgrade head && exec uvicorn flipperino.main:app --host 0.0.0.0 --port 8000 --ws-max-size 1048576",
       ]
     environment:
       FLIPPERINO_ENV: ${FLIPPERINO_ENV:-dev}
       FLIPPERINO_LOG_LEVEL: ${FLIPPERINO_LOG_LEVEL:-INFO}
+      FLIPPERINO_ALLOWED_HOSTS: "${FLIPPERINO_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1],testserver}"
+      FLIPPERINO_ALLOWED_ORIGINS: "${FLIPPERINO_ALLOWED_ORIGINS:-}"
+      FLIPPERINO_MAX_WS_CONNECTIONS: "${FLIPPERINO_MAX_WS_CONNECTIONS:-64}"
       FLIPPERINO_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flipperino}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-flipperino}
       FLIPPERINO_HYPIXEL_API_KEY: ${HYPIXEL_API_KEY:-}
       FLIPPERINO_COLLECTOR_ENABLED: ${FLIPPERINO_COLLECTOR_ENABLED:-false}
@@ -44,6 +47,10 @@ services:
       FLIPPERINO_CLEANUP_INTERVAL_HOURS: ${FLIPPERINO_CLEANUP_INTERVAL_HOURS:-24}
     ports:
       - "127.0.0.1:${FLIPPERINO_API_PORT:-8000}:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       db:
         condition: service_healthy

@@ -1,5 +1,6 @@
 package com.flipperino.feed;
 
+import com.flipperino.util.AuctionIds;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
@@ -27,8 +28,7 @@ public record Opportunity(
     public boolean isValid() {
         return id != null
                 && !id.isBlank()
-                && auctionId != null
-                && !auctionId.isBlank()
+                && AuctionIds.isValid(auctionId)
                 && item != null
                 && item.itemId() != null
                 && !item.itemId().isBlank()

@@ -65,6 +65,21 @@ class EnvelopeParserTest {
     }
 
     @Test
+    void rejectsAuctionIdsThatCouldBeInjectedIntoACommand() {
+        String malicious = OPPORTUNITY.replace(
+                "\"auctionId\": \"auction-1\"",
+                "\"auctionId\": \"auction-1 /op attacker\"");
+
+        EnvelopeParser.Envelope envelope = EnvelopeParser.parse("""
+                { "type": "opportunity", "sequence": 8, "payload": %s }
+                """.formatted(malicious));
+
+        assertThrows(
+                EnvelopeParser.FeedParseException.class,
+                () -> EnvelopeParser.parseOpportunity(envelope.payload()));
+    }
+
+    @Test
     void unknownFrameTypesAreAcceptedForForwardCompatibility() {
         EnvelopeParser.Envelope envelope = EnvelopeParser.parse("""
                 { "type": "future-frame", "payload": {} }

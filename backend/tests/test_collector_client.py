@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 
 from flipperino.collector.client import (
     CollectorError,
@@ -83,6 +84,11 @@ def test_fetch_all_pages_dedupes_and_paces_requests() -> None:
         assert sleeps == [0.25]
 
     asyncio.run(scenario())
+
+
+def test_rejects_api_key_over_plain_http() -> None:
+    with pytest.raises(ValueError, match="HTTPS"):
+        HypixelAuctionsClient(base_url="http://api.test", api_key="secret-key")
 
 
 def test_sends_api_key_only_when_configured() -> None:

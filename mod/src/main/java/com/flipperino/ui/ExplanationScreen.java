@@ -4,6 +4,7 @@ import com.flipperino.feed.Opportunity;
 import com.flipperino.journal.JournalManager;
 import com.flipperino.market.ExplanationProvider;
 import com.flipperino.rest.ValuationExplanation;
+import com.flipperino.util.AuctionIds;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
@@ -106,6 +107,10 @@ public final class ExplanationScreen extends Screen {
                 x + (width + gap) * 4, y, width, 18, Component.literal("Open"),
                 this.font, Theme.BTN_GREEN, Theme.GREEN, Theme.GREEN,
                 () -> {
+                    if (!AuctionIds.isValid(opportunity.auctionId())) {
+                        error = "Invalid auction id";
+                        return;
+                    }
                     if (!isActive.test(opportunity.auctionId())) {
                         error = "Auction is no longer active";
                         return;

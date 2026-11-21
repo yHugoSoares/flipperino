@@ -64,6 +64,8 @@ class HypixelAuctionsClient:
             "Accept": "application/json",
         }
         if api_key:
+            if not base_url.lower().startswith("https://"):
+                raise ValueError("HYPIXEL_API_KEY is only sent over HTTPS")
             headers["API-Key"] = api_key
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),

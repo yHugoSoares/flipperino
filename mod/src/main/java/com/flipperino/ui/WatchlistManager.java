@@ -1,5 +1,6 @@
 package com.flipperino.ui;
 
+import com.flipperino.util.AuctionIds;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
@@ -31,6 +32,9 @@ public final class WatchlistManager {
     }
 
     public synchronized boolean toggle(String auctionId) {
+        if (!AuctionIds.isValid(auctionId)) {
+            return false;
+        }
         boolean watched;
         if (auctionIds.remove(auctionId)) {
             watched = false;
@@ -62,7 +66,7 @@ public final class WatchlistManager {
             Data data = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), Data.class);
             if (data != null && data.auctionIds != null) {
                 for (String id : data.auctionIds) {
-                    if (id != null && !id.isBlank()) {
+                    if (AuctionIds.isValid(id)) {
                         auctionIds.add(id);
                     }
                 }

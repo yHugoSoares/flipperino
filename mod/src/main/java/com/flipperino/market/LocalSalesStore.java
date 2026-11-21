@@ -1,5 +1,6 @@
 package com.flipperino.market;
 
+import com.flipperino.util.AuctionIds;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
@@ -35,7 +36,7 @@ public final class LocalSalesStore {
     public synchronized void addAll(List<LocalSale> newSales, Instant now) {
         boolean changed = false;
         for (LocalSale sale : newSales) {
-            if (sale == null || sale.auctionId() == null || sale.price() <= 0) {
+            if (sale == null || !AuctionIds.isValid(sale.auctionId()) || sale.price() <= 0) {
                 continue;
             }
             if (auctionIds.add(sale.auctionId())) {
@@ -86,7 +87,9 @@ public final class LocalSalesStore {
                 return;
             }
             for (LocalSale sale : data.sales) {
-                if (sale != null && sale.auctionId() != null && auctionIds.add(sale.auctionId())) {
+                if (sale != null
+                        && AuctionIds.isValid(sale.auctionId())
+                        && auctionIds.add(sale.auctionId())) {
                     sales.add(sale);
                 }
             }

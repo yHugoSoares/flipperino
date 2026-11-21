@@ -1,13 +1,18 @@
 package com.flipperino.market;
 
+import com.flipperino.util.AuctionIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,6 +28,9 @@ public final class HypixelAuctionClient {
     private static final String BASE = "https://api.hypixel.net";
     private static final Duration TIMEOUT = Duration.ofSeconds(20);
     private static final int PAGE_WORKERS = 6;
+    /** Upper bounds so a hostile or broken response cannot exhaust the client heap. */
+    private static final int MAX_PAGE_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_ENDED_BYTES = 4 * 1024 * 1024;
 
     private final Logger logger;
     private final HttpClient client = HttpClient.newBuilder()
@@ -115,18 +123,20 @@ public final class HypixelAuctionClient {
                         .header("Accept", "application/json")
                         .GET()
                         .build();
-                HttpResponse<String> response = client.send(
+                HttpResponse<InputStream> response = client.send(
                         request,
-                        HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() == 429 || response.statusCode() >= 500) {
-                    backoff(response, attempt);
-                    continue;
+                        HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream body = response.body()) {
+                    if (response.statusCode() == 429 || response.statusCode() >= 500) {
+                        backoff(response, attempt);
+                        continue;
+                    }
+                    if (response.statusCode() != 200) {
+                        throw new IllegalStateException("HTTP " + response.statusCode());
+                    }
+                    return parsePage(readLimited(body, MAX_PAGE_BYTES));
                 }
-                if (response.statusCode() != 200) {
-                    throw new IllegalStateException("HTTP " + response.statusCode());
-                }
-                return parsePage(response.body());
-            } catch (java.io.IOException exception) {
+            } catch (IOException exception) {
                 if (attempt == 2) {
                     throw new IllegalStateException("auction fetch failed", exception);
                 }
@@ -147,18 +157,20 @@ public final class HypixelAuctionClient {
                         .header("Accept", "application/json")
                         .GET()
                         .build();
-                HttpResponse<String> response = client.send(
+                HttpResponse<InputStream> response = client.send(
                         request,
-                        HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() == 429 || response.statusCode() >= 500) {
-                    backoff(response, attempt);
-                    continue;
+                        HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream body = response.body()) {
+                    if (response.statusCode() == 429 || response.statusCode() >= 500) {
+                        backoff(response, attempt);
+                        continue;
+                    }
+                    if (response.statusCode() != 200) {
+                        throw new IllegalStateException("HTTP " + response.statusCode());
+                    }
+                    return parseEnded(readLimited(body, MAX_ENDED_BYTES));
                 }
-                if (response.statusCode() != 200) {
-                    throw new IllegalStateException("HTTP " + response.statusCode());
-                }
-                return parseEnded(response.body());
-            } catch (java.io.IOException exception) {
+            } catch (IOException exception) {
                 if (attempt == 1) {
                     throw new IllegalStateException("ended auction fetch failed", exception);
                 }
@@ -191,7 +203,7 @@ public final class HypixelAuctionClient {
             }
             JsonObject item = element.getAsJsonObject();
             String id = string(item, "auction_id");
-            if (id == null) {
+            if (!AuctionIds.isValid(id)) {
                 continue;
             }
             String buyer = string(item, "buyer");
@@ -230,7 +242,7 @@ public final class HypixelAuctionClient {
             if (id == null) {
                 id = string(item, "uuid");
             }
-            if (id == null) {
+            if (!AuctionIds.isValid(id)) {
                 continue;
             }
             long startingBid = item.has("starting_bid") ? item.get("starting_bid").getAsLong() : 0L;
@@ -258,7 +270,22 @@ public final class HypixelAuctionClient {
         return value == null || value.isJsonNull() ? null : value.getAsString();
     }
 
-    private void backoff(HttpResponse<String> response, int attempt) throws InterruptedException {
+    private static String readLimited(InputStream stream, int maxBytes) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream(Math.min(maxBytes, 64 * 1024));
+        byte[] chunk = new byte[16 * 1024];
+        int total = 0;
+        int read;
+        while ((read = stream.read(chunk)) != -1) {
+            total += read;
+            if (total > maxBytes) {
+                throw new IOException("response exceeded " + maxBytes + " bytes");
+            }
+            buffer.write(chunk, 0, read);
+        }
+        return buffer.toString(StandardCharsets.UTF_8);
+    }
+
+    private void backoff(HttpResponse<?> response, int attempt) throws InterruptedException {
         String retry = response.headers().firstValue("Retry-After").orElse("");
         long delay = 500L * (attempt + 1);
         if (!retry.isBlank()) {

@@ -71,4 +71,11 @@ class LocalNbtParserTest {
         assertNull(LocalNbtParser.parse("Broken", "RARE", null));
         assertNull(LocalNbtParser.parse("Broken", "RARE", ""));
     }
+
+    @Test
+    void oversizedPayloadsAreRejectedBeforeDecoding() {
+        String oversized = "A".repeat(4 * 1024 * 1024 + 1);
+
+        assertNull(LocalNbtParser.parse("Broken", "RARE", oversized));
+    }
 }

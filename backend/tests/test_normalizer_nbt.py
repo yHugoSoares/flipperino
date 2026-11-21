@@ -1,6 +1,15 @@
+import base64
+import gzip
+
 import pytest
 
-from flipperino.normalizer.nbt import NormalizationError, decode_item_bytes, strip_colors
+from flipperino.normalizer.nbt import (
+    MAX_DECODED_BYTES,
+    MAX_ENCODED_BYTES,
+    NormalizationError,
+    decode_item_bytes,
+    strip_colors,
+)
 from tests.fixtures_loader import load_sample
 
 
@@ -37,9 +46,18 @@ def test_rejects_invalid_base64() -> None:
 
 
 def test_rejects_invalid_nbt() -> None:
-    import base64
-    import gzip
-
     payload = base64.b64encode(gzip.compress(b"this is not nbt")).decode("ascii")
     with pytest.raises(NormalizationError, match="NBT"):
         decode_item_bytes(payload)
+
+
+def test_rejects_oversized_encoded_payload() -> None:
+    with pytest.raises(NormalizationError, match="too large"):
+        decode_item_bytes("A" * (MAX_ENCODED_BYTES + 1))
+
+
+def test_rejects_gzip_bomb() -> None:
+    bomb = base64.b64encode(gzip.compress(b"\0" * (MAX_DECODED_BYTES + 1))).decode("ascii")
+
+    with pytest.raises(NormalizationError, match="size limit"):
+        decode_item_bytes(bomb)

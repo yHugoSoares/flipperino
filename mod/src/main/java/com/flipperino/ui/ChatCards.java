@@ -2,6 +2,7 @@ package com.flipperino.ui;
 
 import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
+import com.flipperino.util.AuctionIds;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -49,8 +50,10 @@ public final class ChatCards {
         long profit = opportunity.netProfit();
         ChatFormatting profitColor = profit >= 0 ? GREEN : RED;
         String percent = String.format(Locale.ROOT, "%.0f%%", opportunity.margin() * 100.0);
+        String auctionId = opportunity.auctionId();
+        boolean clickable = AuctionIds.isValid(auctionId);
         MutableComponent open = action("[Open]", GREEN,
-                "/flipperino open " + opportunity.auctionId(),
+                clickable ? "/flipperino open " + auctionId : null,
                 "Open the auction. You still buy manually.");
         List<Component> lines = new ArrayList<>(3);
 
@@ -95,10 +98,10 @@ public final class ChatCards {
         MutableComponent actions = Component.literal("  ")
                 .append(open)
                 .append(action("[Why]", AQUA,
-                        "/flipperino why " + opportunity.auctionId(),
+                        clickable ? "/flipperino why " + auctionId : null,
                         "Open the valuation breakdown."))
                 .append(action("[Watch]", GOLD,
-                        "/flipperino watch " + opportunity.auctionId(),
+                        clickable ? "/flipperino watch " + auctionId : null,
                         "Add or remove this auction from the watchlist."));
 
         MutableComponent meta = Component.literal("  ").withStyle(DARK)
@@ -137,12 +140,15 @@ public final class ChatCards {
 
     private static MutableComponent action(
             String label, ChatFormatting color, String command, String tooltip) {
-        return Component.literal(label).withStyle(Style.EMPTY
+        Style style = Style.EMPTY
                 .withColor(color)
                 .withBold(true)
-                .withClickEvent(new ClickEvent.RunCommand(command))
                 .withHoverEvent(new HoverEvent.ShowText(
-                        Component.literal(tooltip).withStyle(GRAY))));
+                        Component.literal(tooltip).withStyle(GRAY)));
+        if (command != null) {
+            style = style.withClickEvent(new ClickEvent.RunCommand(command));
+        }
+        return Component.literal(label).withStyle(style);
     }
 
     private static ChatFormatting confidenceColor(String confidence) {

@@ -1,7 +1,7 @@
 import base64
-import gzip
 import io
 import re
+import zlib
 from dataclasses import dataclass
 from typing import Any
 
@@ -9,6 +9,10 @@ import nbtlib
 from nbtlib.tag import Byte, Compound, Double, Float, Int, List, Long, Short, String
 
 _COLOR_CODE = re.compile(r"§.")
+# Item payloads are normally a few KiB. These bounds stop a malicious upstream response from
+# turning into an unbounded allocation or a gzip bomb.
+MAX_ENCODED_BYTES = 8 * 1024 * 1024
+MAX_DECODED_BYTES = 16 * 1024 * 1024
 
 
 class NormalizationError(RuntimeError):
@@ -26,6 +30,19 @@ class DecodedItem:
 
 def strip_colors(text: str) -> str:
     return _COLOR_CODE.sub("", text)
+
+
+def _gunzip_limited(data: bytes) -> bytes:
+    decompressor = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+    payload = decompressor.decompress(data, MAX_DECODED_BYTES + 1)
+    if len(payload) > MAX_DECODED_BYTES or decompressor.unconsumed_tail:
+        raise NormalizationError("item_bytes expands beyond the size limit")
+    payload += decompressor.flush()
+    if len(payload) > MAX_DECODED_BYTES:
+        raise NormalizationError("item_bytes expands beyond the size limit")
+    if not decompressor.eof:
+        raise NormalizationError("item_bytes is not valid gzip")
+    return payload
 
 
 def _to_python(value: Any) -> Any:
@@ -53,16 +70,22 @@ def decode_item_bytes(encoded: str | None) -> DecodedItem:
 
     if not encoded or not encoded.strip():
         raise NormalizationError("item_bytes is missing")
+    if len(encoded) > MAX_ENCODED_BYTES:
+        raise NormalizationError("item_bytes is too large")
 
     try:
         compressed = base64.b64decode(encoded.strip(), validate=True)
     except (ValueError, TypeError) as exc:
         raise NormalizationError("item_bytes is not valid base64") from exc
+    if len(compressed) > MAX_DECODED_BYTES:
+        raise NormalizationError("item_bytes is too large")
 
     try:
-        payload = gzip.decompress(compressed)
-    except OSError:
+        payload = _gunzip_limited(compressed)
+    except zlib.error:
         payload = compressed
+    if len(payload) > MAX_DECODED_BYTES:
+        raise NormalizationError("item_bytes is too large")
 
     try:
         root = nbtlib.File.parse(io.BytesIO(payload))

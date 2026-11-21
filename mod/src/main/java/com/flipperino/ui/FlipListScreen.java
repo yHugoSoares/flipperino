@@ -8,6 +8,7 @@ import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalManager;
 import com.flipperino.market.ExplanationProvider;
 import com.flipperino.market.FeedControl;
+import com.flipperino.util.AuctionIds;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
@@ -481,6 +482,10 @@ public final class FlipListScreen extends Screen {
 
         Opportunity opportunity = view.get(index);
         if (event.x() >= openX() && event.x() <= openX() + 42) {
+            if (!AuctionIds.isValid(opportunity.auctionId())) {
+                notice = "Invalid auction id";
+                return true;
+            }
             if (this.minecraft.player != null) {
                 clickCommandAction(this.minecraft.player,
                         "/flipperino open " + opportunity.auctionId(), this);

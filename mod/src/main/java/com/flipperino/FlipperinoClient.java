@@ -16,6 +16,7 @@ import com.flipperino.ui.FlipListScreen;
 import com.flipperino.ui.JournalScreen;
 import com.flipperino.ui.MinecraftAlertSink;
 import com.flipperino.ui.WatchlistManager;
+import com.flipperino.util.AuctionIds;
 import java.util.concurrent.Executor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -157,6 +158,11 @@ public final class FlipperinoClient implements ClientModInitializer {
                                 .then(ClientCommands.argument("auction", StringArgumentType.word())
                                         .executes(context -> {
                                             String id = StringArgumentType.getString(context, "auction");
+                                            if (!AuctionIds.isValid(id)) {
+                                                context.getSource().sendError(Component.literal(
+                                                        "[Flipperino] invalid auction id"));
+                                                return 0;
+                                            }
                                             if (!feed.isActive(id)) {
                                                 context.getSource().sendError(Component.literal(
                                                         "[Flipperino] auction is no longer active"));
@@ -196,6 +202,11 @@ public final class FlipperinoClient implements ClientModInitializer {
                                 .then(ClientCommands.argument("auction", StringArgumentType.word())
                                         .executes(context -> {
                                             String id = StringArgumentType.getString(context, "auction");
+                                            if (!AuctionIds.isValid(id)) {
+                                                context.getSource().sendError(Component.literal(
+                                                        "[Flipperino] invalid auction id"));
+                                                return 0;
+                                            }
                                             if (!watchlist.contains(id)) {
                                                 watchlist.toggle(id);
                                             }
@@ -208,6 +219,11 @@ public final class FlipperinoClient implements ClientModInitializer {
                                 .then(ClientCommands.argument("auction", StringArgumentType.word())
                                         .executes(context -> {
                                             String id = StringArgumentType.getString(context, "auction");
+                                            if (!AuctionIds.isValid(id)) {
+                                                context.getSource().sendError(Component.literal(
+                                                        "[Flipperino] invalid auction id"));
+                                                return 0;
+                                            }
                                             if (watchlist.contains(id)) {
                                                 watchlist.toggle(id);
                                             }
