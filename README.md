@@ -94,13 +94,20 @@ Requirements:
 - Fabric API **0.161.0+26.2**
 - Java **25**
 
+Download the latest jar from [Releases](https://github.com/yHugoSoares/flipperino/releases), or
+build it locally:
+
 ```bash
 cd mod
 ./gradlew build
 ```
 
-Copy `mod/build/libs/flipperino-1.0.0.jar` into your instance's `mods/` folder. Launch the game and
-run `/flipperino`.
+Copy `flipperino-<version>.jar` into your instance's `mods/` folder. Launch the game and run
+`/flipperino`.
+
+Releases are produced by GitHub Actions on every `v*` tag: the workflow runs the tests, builds the
+remapped jar, writes `checksums.txt`, and attaches both to the GitHub release. A tag can also be
+published manually from the Actions tab (`Release` → Run workflow).
 
 The mod writes its settings, watchlist, and journal under the instance's `config/` directory:
 
