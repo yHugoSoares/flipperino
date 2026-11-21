@@ -66,13 +66,20 @@ Public Hypixel auction API
 - **Full scan:** default every 60 seconds, aligned with the API cache.
 - **Fast poll:** page 0 every 5 seconds, catching newly listed BINs.
 - **NBT cache:** each auction's item bytes are decoded once; later scans only parse new ids.
-- **Valuation:** the cheapest identical active BIN is compared with the next-cheapest active BIN
-  and the local sold history. Resale is capped by the next active listing and by the
-  recency-weighted sold median, after listing and collection fees.
-- **Sold history:** ended BIN sales are recorded locally in `config/flipperino-sales.json`. No
-  sold comps means the opportunity is `low` confidence and hidden under the default `med` filter.
-- **Confidence:** `med`/`high` require actual local sales; active-only gaps are considered
-  unverified.
+- **Valuation:** for each exact variant, resale is the cheapest of the next active BIN, the local
+  sold median, and the sold median of the same item family when that family is tightly priced.
+  A 1% undercut is applied because relisting at the competitor's exact price rarely sells, then
+  listing and collection fees.
+- **Single-listing flips:** a variant with no identical competitor is considered when its item
+  family has at least 10 active listings and tight price dispersion (IQR/median <= 0.35). Wide
+  families such as Hyperion are excluded, because a clean copy is not comparable to a maxed one.
+- **Guardrails:** gaps above 4x the buy price are rejected as broken listings or variants the
+  feature hash missed.
+- **Sold history:** ended BIN sales are recorded locally in `config/flipperino-sales.json` and
+  support the price anchor. They are no longer a hard gate; structural depth can qualify a flip.
+- **Confidence:** `high` needs 3+ exact-variant sales, 5+ active listings, 5% margin, and a sale
+  within 48h. `med` needs 3+ active listings, or 2+ active with 10+ family listings, or a single
+  listing with 15+ family listings and 2+ family sales. Otherwise `low`.
 
 The public auction endpoint is already cached by Hypixel, so ~60 seconds is the practical freshness
 floor. An API key raises request quota; it does not bypass that cache, and it is never shipped in the

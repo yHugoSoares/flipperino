@@ -20,12 +20,14 @@ All notable changes to this project are documented here. The format follows
 - Hypixel API key is never used by the mod; the optional backend now sends it server-side when
   configured.
 - Mod tests for local NBT parsing, feature hashing, active-gap valuation, page parsing, alerts,
-  config, journal, and UI models (66 tests).
+  config, journal, and UI models (71 tests).
 - Pet market comparisons group by type + tier + level, ignoring held items and candy. This removes
   false positives such as a 41M Lvl 100 Flying Fish with a souvenir versus a 41.96M no-held copy.
 - Added local sold history from the public ended-auction feed (`flipperino-sales.json`). Resale is
-  capped by both the next active BIN and recency-weighted sold comps; active-only gaps are low
-  confidence and require actual sales for med/high.
+  capped by both the next active BIN and recency-weighted sold comps.
+- Restored single-listing flips for tightly priced item families (>=10 active, IQR/median <= 0.35)
+  so liquid items with no identical competitor are not ignored. Wide variants such as Hyperion are
+  excluded, gaps above 4x are rejected, and a 1% relist undercut is applied.
 
 ### Fixed — market data integrity
 

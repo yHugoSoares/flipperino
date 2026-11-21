@@ -19,6 +19,7 @@ class LocalSalesStoreTest {
     private static LocalSale sale(String id, long price, long soldAt) {
         return new LocalSale(
                 id,
+                "PET",
                 "PET|FLYING_FISH|MYTHIC|100",
                 "hash",
                 "Flying Fish",

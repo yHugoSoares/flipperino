@@ -5,6 +5,7 @@ import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
 import com.flipperino.rest.RestClient;
 import com.flipperino.rest.ValuationExplanation;
+import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -202,6 +203,7 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
                             && ended.price() > 0) {
                         newSales.add(new LocalSale(
                                 ended.auctionId(),
+                                soldItem.itemId(),
                                 soldItem.marketKey(),
                                 soldItem.featureHash(),
                                 soldItem.itemName(),
@@ -296,12 +298,16 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
             }
             long millis = (System.nanoTime() - started) / 1_000_000L;
             logger.info(
-                    "local {} scan: {} auctions, {} active, {} opportunities in {}ms",
+                    "local {} scan: {} auctions, {} active, {} opportunities in {}ms{}",
                     full ? "full" : "fast",
                     raw.size(),
                     activeCount,
                     current.size(),
-                    millis);
+                    millis,
+                    current.isEmpty()
+                            ? ""
+                            : " | best " + current.get(0).item().name()
+                                    + " +" + Coins.compact(current.get(0).netProfit()));
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException exception) {

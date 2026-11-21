@@ -41,6 +41,7 @@ class LocalOpportunityEngineTest {
     private static LocalSale sale(String id, String marketKey, long price, double hoursAgo) {
         return new LocalSale(
                 id,
+                "test_item",
                 marketKey,
                 "hash",
                 "Test sale",
@@ -78,8 +79,8 @@ class LocalOpportunityEngineTest {
         assertEquals(1, scan.opportunities().size());
         Opportunity opportunity = scan.opportunities().getFirst();
         assertEquals("a", opportunity.auctionId());
-        assertEquals(11_000_000L, opportunity.resale().median());
-        assertEquals(670_000L, opportunity.netProfit());
+        assertEquals(10_890_000L, opportunity.resale().median());
+        assertEquals(563_300L, opportunity.netProfit());
         assertEquals("med", opportunity.confidence());
         assertTrue(scan.explanations().containsKey("a"));
     }
@@ -136,6 +137,37 @@ class LocalOpportunityEngineTest {
     }
 
     @Test
+    void wideFamilySpreadDoesNotCreateASingleListingFlip() {
+        // Hyperion-style variance: a cheap clean copy is not a flip against maxed variants.
+        List<LocalItem> items = List.of(
+                item("a", 659_000_000L, "hash-a"),
+                item("b", 900_000_000L, "hash-b"),
+                item("c", 1_400_000_000L, "hash-c"),
+                item("d", 1_900_000_000L, "hash-d"),
+                item("e", 2_400_000_000L, "hash-e"),
+                item("f", 2_900_000_000L, "hash-f"),
+                item("g", 3_400_000_000L, "hash-g"),
+                item("h", 3_900_000_000L, "hash-h"),
+                item("i", 4_400_000_000L, "hash-i"),
+                item("j", 4_900_000_000L, "hash-j"));
+
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW, List.of());
+
+        assertTrue(scan.opportunities().isEmpty());
+    }
+
+    @Test
+    void implausibleGapIsRejected() {
+        List<LocalItem> items = List.of(
+                item("a", 1_800_000, "hash"),
+                item("b", 59_400_000, "hash"));
+
+        LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(items, config(), NOW, List.of());
+
+        assertTrue(scan.opportunities().isEmpty());
+    }
+
+    @Test
     void explanationContainsActiveMarketReasoning() {
         List<LocalItem> items = List.of(
                 item("a", 10_000_000, "hash"),
@@ -150,7 +182,7 @@ class LocalOpportunityEngineTest {
         assertTrue(explanation.reasoning().stream()
                 .anyMatch(line -> line.contains("Active depth")));
         assertTrue(explanation.reasoning().stream()
-                .anyMatch(line -> line.contains("local sold BIN sales")));
+                .anyMatch(line -> line.contains("sold BIN sales")));
         assertEquals(4, explanation.comparables().count());
     }
 }

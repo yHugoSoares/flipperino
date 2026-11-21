@@ -90,17 +90,22 @@ item ids are uppercased and deduplicated.
 - **Pet market key:** pets are grouped for market comparison by `type + tier + level`; held items
   and candy do not isolate a cohort. A 41M pet with a souvenir is therefore compared with the
   41.96M no-held copy in the same market.
-- **Valuation:** for each market cohort, the cheapest active listing is compared with the
-  next-cheapest active BIN **and** the local sold history. Resale is the lower of the
-  recency-weighted sold median and the next active BIN; fees are applied before profit.
+- **Valuation:** for each exact variant, resale is the cheapest of the next active BIN, the local
+  recency-weighted sold median, and the sold median of the same item family when that family is
+  tightly priced. A 1% undercut models relisting below the competition; fees follow.
+- **Single-listing flips:** a variant with no identical competitor is considered only when its
+  item family has at least 10 active listings and an interquartile spread of at most 0.35 of the
+  family median. Wide families (Hyperion clean vs maxed) are excluded.
+- **Guardrail:** any gap above 4x the buy price is rejected as a broken listing or a variant the
+  feature hash missed.
 - **Sold history:** every ended BIN sale whose listing was previously seen is stored in
-  `config/flipperino-sales.json`. No sold comps means the opportunity can only be `low`
-  confidence, so it stays hidden under the default `med` filter.
-- **Confidence:** `high` requires at least 8 local sold comps, 4 active listings, a 5% post-fee
-  margin, a sale in the last 48h, and relative sold-price IQR <= 0.25. `med` requires 3 comps,
-  3 active listings, a 2% margin, and a sale in the last 72h. Otherwise `low`.
-- **Risk flags:** `LOW_VOLUME`, `WEAK_COMPARABLES`, `STALE_DATA`, and `PRICE_SPIKE` when sold
-  prices are highly dispersed.
+  `config/flipperino-sales.json` and supports the anchor. It is not a hard gate.
+- **Confidence:** `high` requires 3+ exact-variant sold comps, 5+ active listings, a 5% post-fee
+  margin, a sale in the last 48h, and relative sold-price IQR <= 0.30. `med` requires 3+ active
+  listings, or 2+ active with 10+ family listings, or a single listing with 15+ family listings
+  and 2+ family sales. Otherwise `low`.
+- **Risk flags:** `SINGLE_COMPETITOR`, `THIN_COMPETITORS`, `LOW_LIQUIDITY`, `NO_SOLD_HISTORY`,
+  `STALE_DATA`, and `PRICE_SPIKE` when sold prices are highly dispersed.
 
 The public API is cached by Hypixel. Scanning faster cannot beat that cache; an API key raises
 request quota, not data freshness. The mod does not use or ship an API key.

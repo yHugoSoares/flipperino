@@ -5,6 +5,7 @@ import java.time.Instant;
 /** One locally observed sold BIN auction. */
 public record LocalSale(
         String auctionId,
+        String itemId,
         String marketKey,
         String featureHash,
         String itemName,
