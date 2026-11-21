@@ -41,6 +41,25 @@ explicitly marked **not verified in-game**; see the fee section.
 3. Candidates below **0.80 similarity** are discarded; the best 50 are kept. Exact feature-hash
    matches are counted separately and reported in explanations.
 
+### Active-market guard
+
+Sold comparables alone can be stale or outliers. Before ranking, the engine also checks the live
+market for the **same exact feature hash**:
+
+- The target must be at or below the **lowest** active identical BIN. If another identical listing
+  is cheaper, buying the target is pointless and it is excluded.
+- The resale estimate is capped at the **next-lowest** active identical BIN (excluding the target),
+  because that is the realistic price ceiling you must compete with.
+- Only listings observed within the last 10 minutes participate. A failed collector cycle cannot
+  create opportunities from stale rows.
+- Opportunities additionally require at least **3 comparable sales**, even when the user enables
+  `low` confidence. Single-comparable listings are explanation-only.
+- The API's default `min_confidence` is **med**; `low` is opt-in and includes flagged, experimental
+  estimates.
+
+This guard is intentionally conservative. It fixes the common failure where one 200M sale makes a
+120M listing look like a 70M profit while the active market sits much lower.
+
 The score is deliberately explainable: every component can be shown to the player. Similarity is
 not a learned model, and the weights are a v1 prior to be revisited with replay data.
 

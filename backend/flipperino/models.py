@@ -141,6 +141,7 @@ class ValuationRow(Base):
     resale_low: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     resale_median: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     resale_high: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    market_ceiling: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     listing_fee: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     collection_tax: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     total_fees: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

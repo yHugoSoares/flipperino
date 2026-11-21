@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ..valuation.service import ValuationService
+from ..valuation.types import Confidence
 from .filters import OpportunityFilters, rank_opportunities
 from .hub import OpportunityHub
 from .repository import OpportunityRepository
@@ -92,7 +93,10 @@ class OpportunityService:
                 continue
             valued += 1
 
-        opportunities = await self.rank(OpportunityFilters(limit=500), now=moment)
+        opportunities = await self.rank(
+            OpportunityFilters(min_confidence=Confidence.LOW, limit=500),
+            now=moment,
+        )
         await self._repository.sync_alerts(opportunities, updated_at=moment)
         published = opportunities[: self._publish_limit]
         if self._hub is not None:

@@ -82,6 +82,9 @@ Details and the field list are in [normalizer.md](normalizer.md).
   window. Similarity is a weighted score over stars, enchants, reforge, tier, gems, scrolls,
   attributes, quality, and cosmetics; pets gate on pet type and score level/held item/candy. The
   threshold is 0.80 and the best 50 comps are used.
+- **Active-market guard:** the target must be the cheapest fresh identical BIN, and the resale
+  estimate is capped at the next-cheapest identical active BIN. Opportunities require at least 3
+  comparables; single-comp listings are explanation-only. API default confidence is `med`.
 - **Recency:** `0.5 ** (age_hours / 72)` multiplies `similarity ** 2`. Weighted p25/p50/p75 form
   the resale range; Kish's effective sample size feeds confidence.
 - **Fees:** a dated, config-driven schedule in `valuation/fees.py`. Listing fees are charged on the

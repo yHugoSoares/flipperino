@@ -178,3 +178,20 @@ def test_holding_time_uses_sale_cadence() -> None:
     valuation = build_valuation(_listing(), comps, as_of=NOW)
 
     assert valuation.expected_hold_hours == 1.0
+
+
+def test_market_ceiling_caps_resale_and_profit() -> None:
+    valuation = build_valuation(
+        _listing(),
+        [_comp(10_000_000, minutes_ago=15)],
+        as_of=NOW,
+        market_ceiling=5_500_000,
+    )
+
+    assert valuation.estimate is not None
+    assert valuation.estimate.median == 5_500_000
+    assert valuation.estimate.high == 5_500_000
+    assert valuation.market_ceiling == 5_500_000
+    assert valuation.fees is not None
+    assert valuation.net_profit_median == valuation.fees.net - 4_200_000
+    assert any("Active market ceiling" in line for line in valuation.reasoning)

@@ -35,6 +35,7 @@ def build_valuation(
     half_life_hours: float = HALF_LIFE_HOURS,
     min_similarity: float = MIN_SIMILARITY,
     top_k: int = TOP_K_COMPARABLES,
+    market_ceiling: int | None = None,
 ) -> Valuation:
     selected: list[Comparable] = []
     for sale in candidates:
@@ -73,6 +74,7 @@ def build_valuation(
             window_hours=window_hours,
             half_life_hours=half_life_hours,
             min_similarity=min_similarity,
+            market_ceiling=market_ceiling,
         )
 
     prices = [comp.price for comp in selected]
@@ -80,6 +82,10 @@ def build_valuation(
     low = _weighted_quantile(prices, weights, 0.25)
     middle = _weighted_quantile(prices, weights, 0.50)
     high = _weighted_quantile(prices, weights, 0.75)
+    if market_ceiling is not None and market_ceiling > 0:
+        low = min(low, market_ceiling)
+        middle = min(middle, market_ceiling)
+        high = min(high, market_ceiling)
 
     total_weight = sum(weights)
     squared_weight = sum(weight * weight for weight in weights)
@@ -132,6 +138,11 @@ def build_valuation(
         f"({exact_count} exact, average similarity {average_similarity:.2f})",
         f"Recency-weighted resale: {_coins(low)} / {_coins(middle)} / {_coins(high)} "
         "coins (p25/median/p75)",
+        *(
+            [f"Active market ceiling: {_coins(market_ceiling)} coins (next identical BIN)"]
+            if market_ceiling is not None
+            else []
+        ),
         f"Fees at median: {_coins(fees.listing)} listing + {_coins(fees.collection)} "
         f"collection = {_coins(fees.total)}",
         f"Net profit at median: {_coins(net_median)} coins"
@@ -164,6 +175,7 @@ def build_valuation(
         min_similarity=min_similarity,
         fee_schedule_effective_from=schedule.effective_from,
         fees_in_game_verified=schedule.in_game_verified,
+        market_ceiling=market_ceiling,
     )
 
 
@@ -175,6 +187,7 @@ def _without_estimate(
     window_hours: int,
     half_life_hours: float,
     min_similarity: float,
+    market_ceiling: int | None = None,
 ) -> Valuation:
     return Valuation(
         auction_id=listing.auction_id,
@@ -202,6 +215,7 @@ def _without_estimate(
         min_similarity=min_similarity,
         fee_schedule_effective_from=schedule.effective_from,
         fees_in_game_verified=schedule.in_game_verified,
+        market_ceiling=market_ceiling,
     )
 
 

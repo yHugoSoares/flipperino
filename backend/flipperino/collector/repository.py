@@ -103,8 +103,35 @@ class SqlCollectorRepository:
         observed_at: datetime,
     ) -> None:
         async with self._sessions() as session:
+            new_rows: dict[str, AuctionRow] = {}
+            for chunk in _chunks((auction.auction_id for auction in diff.new), 500):
+                result = await session.execute(
+                    select(AuctionRow).where(AuctionRow.auction_id.in_(chunk))
+                )
+                new_rows.update({row.auction_id: row for row in result.scalars()})
+
             for auction in diff.new:
-                session.add(_auction_row(auction, observed_at, run_id))
+                row = new_rows.get(auction.auction_id)
+                if row is None:
+                    session.add(_auction_row(auction, observed_at, run_id))
+                    continue
+
+                # An auction can reappear after being marked expired (cached/partial feed). Update
+                # the existing row instead of inserting a duplicate primary key.
+                row.seller_uuid = auction.seller_uuid
+                row.profile_id = auction.profile_id
+                row.item_name = auction.item_name
+                row.category = auction.category
+                row.tier = auction.tier
+                row.starting_bid = auction.starting_bid
+                row.highest_bid = auction.highest_bid
+                row.bin = auction.bin
+                row.start_time = auction.start_time
+                row.end_time = auction.end_time
+                row.status = AuctionStatus.ACTIVE.value
+                row.last_seen_at = observed_at
+                row.last_snapshot_id = run_id
+                row.raw = auction.raw or row.raw
 
             referenced = (
                 {auction.auction_id for auction in diff.still_active}

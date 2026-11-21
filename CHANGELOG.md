@@ -3,6 +3,22 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
+## [Unreleased]
+
+### Fixed
+
+- Collector no longer crashes on an auction that reappears after being marked expired; it updates
+  the existing row instead of inserting a duplicate primary key. This also restores fresh market
+  data after a failed cycle.
+- Rankings now require the target to be the cheapest **fresh** identical active BIN, and the resale
+  estimate is capped at the next-cheapest identical active BIN. A 200M comp can no longer make a
+  120M listing look like a 70M profit while the live market is lower.
+- Opportunities require at least 3 comparable sales. Single-comparable listings are available in
+  explanations but never ranked or alerted.
+- API `min_confidence` defaults to `med`; `low` is explicitly opt-in.
+- Stale active listings (not observed in 10 minutes) are excluded from valuation and ranking.
+- Added migration `0005_market_ceiling` and `market_ceiling` on valuations.
+
 ## [0.9.0] - 2026-11-21
 
 ### Added — Milestone 9: hardening and operations

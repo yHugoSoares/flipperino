@@ -46,7 +46,7 @@ set, the lower value wins.
 | `serverUrl` | WebSocket endpoint; must start with `ws://` or `wss://` |
 | `minProfit` | Minimum expected net profit in coins |
 | `minMargin` | Minimum net margin (0–1) |
-| `minConfidence` | `low`, `med`, or `high` |
+| `minConfidence` | `low`, `med`, or `high`; keep `med` unless you want experimental outliers |
 | `maxPrice` / `purse` | Buy-price caps; the lower applies |
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR`; empty means all |
 | `blacklist` / `whitelist` | Item ids; whitelist, when non-empty, is exclusive |

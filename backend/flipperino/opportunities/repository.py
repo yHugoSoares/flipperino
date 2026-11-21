@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..models import (
@@ -18,6 +18,9 @@ from ..normalizer.features import NORMALIZER_VERSION, ItemFeatures
 from ..valuation.engine import WINDOW_HOURS
 from ..valuation.types import Confidence, ListingSnapshot, RiskFlag
 from .types import CandidateListing, Opportunity
+
+MAX_LISTING_AGE_MINUTES = 10
+MIN_COMPARABLES_FOR_OPPORTUNITY = 3
 
 
 def _utc(value: datetime) -> datetime:
@@ -59,6 +62,34 @@ class SqlOpportunityRepository:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
 
+    @staticmethod
+    def _market_floor(now: datetime) -> Any:
+        """Lowest active BIN per exact feature hash.
+
+        If another identical listing is cheaper, the target is not a deal: buying it would
+        immediately be worse than the listing next to it. Stale listings are excluded so a failed
+        collector cycle cannot fabricate opportunities.
+        """
+
+        fresh_cutoff = now - timedelta(minutes=MAX_LISTING_AGE_MINUTES)
+        return (
+            select(
+                ItemFeatureRow.feature_hash.label("feature_hash"),
+                func.min(AuctionRow.starting_bid).label("market_floor"),
+            )
+            .join(AuctionRow, AuctionRow.auction_id == ItemFeatureRow.auction_id)
+            .where(
+                AuctionRow.status == AuctionStatus.ACTIVE.value,
+                AuctionRow.bin.is_(True),
+                AuctionRow.end_time > now,
+                AuctionRow.last_seen_at >= fresh_cutoff,
+                ItemFeatureRow.normalizer_version == NORMALIZER_VERSION,
+                ItemFeatureRow.category != Category.UNKNOWN.value,
+            )
+            .group_by(ItemFeatureRow.feature_hash)
+            .subquery()
+        )
+
     async def select_for_valuation(
         self,
         *,
@@ -66,6 +97,8 @@ class SqlOpportunityRepository:
         ttl_cutoff: datetime,
         now: datetime,
     ) -> Sequence[CandidateListing]:
+        fresh_cutoff = now - timedelta(minutes=MAX_LISTING_AGE_MINUTES)
+        floor = self._market_floor(now)
         statement = (
             select(
                 AuctionRow.auction_id,
@@ -78,13 +111,16 @@ class SqlOpportunityRepository:
                 ItemFeatureRow.features,
             )
             .join(ItemFeatureRow, ItemFeatureRow.auction_id == AuctionRow.auction_id)
+            .join(floor, floor.c.feature_hash == ItemFeatureRow.feature_hash)
             .outerjoin(ValuationRow, ValuationRow.auction_id == AuctionRow.auction_id)
             .where(
                 AuctionRow.status == AuctionStatus.ACTIVE.value,
                 AuctionRow.bin.is_(True),
                 AuctionRow.end_time.is_not(None),
                 AuctionRow.end_time > now,
+                AuctionRow.last_seen_at >= fresh_cutoff,
                 AuctionRow.starting_bid > 0,
+                AuctionRow.starting_bid <= floor.c.market_floor,
                 ItemFeatureRow.normalizer_version == NORMALIZER_VERSION,
                 ItemFeatureRow.category != Category.UNKNOWN.value,
                 ItemFeatureRow.tier.is_not(None),
@@ -118,6 +154,8 @@ class SqlOpportunityRepository:
             ]
 
     async def load_active_opportunities(self, *, now: datetime) -> Sequence[Opportunity]:
+        fresh_cutoff = now - timedelta(minutes=MAX_LISTING_AGE_MINUTES)
+        floor = self._market_floor(now)
         statement = (
             select(
                 AuctionRow.auction_id,
@@ -139,13 +177,16 @@ class SqlOpportunityRepository:
                 ValuationRow.risk_flags,
             )
             .join(ItemFeatureRow, ItemFeatureRow.auction_id == AuctionRow.auction_id)
+            .join(floor, floor.c.feature_hash == ItemFeatureRow.feature_hash)
             .join(ValuationRow, ValuationRow.auction_id == AuctionRow.auction_id)
             .where(
                 AuctionRow.status == AuctionStatus.ACTIVE.value,
                 AuctionRow.bin.is_(True),
                 AuctionRow.end_time.is_not(None),
                 AuctionRow.end_time > now,
+                AuctionRow.last_seen_at >= fresh_cutoff,
                 AuctionRow.starting_bid > 0,
+                AuctionRow.starting_bid <= floor.c.market_floor,
                 ItemFeatureRow.normalizer_version == NORMALIZER_VERSION,
                 ItemFeatureRow.category != Category.UNKNOWN.value,
                 ItemFeatureRow.tier.is_not(None),
@@ -154,6 +195,7 @@ class SqlOpportunityRepository:
                 ValuationRow.resale_high.is_not(None),
                 ValuationRow.net_profit_median.is_not(None),
                 ValuationRow.margin.is_not(None),
+                ValuationRow.comparable_count >= MIN_COMPARABLES_FOR_OPPORTUNITY,
             )
         )
 

@@ -67,9 +67,11 @@ async def _seed_auction(
     status: str = "active",
     bin_listing: bool = True,
     version: str = "1",
+    last_seen_at: datetime | None = None,
 ) -> ItemFeatures:
     chosen = features or _features()
     resolved_end = end_time or (NOW + timedelta(hours=6))
+    resolved_seen = last_seen_at or NOW
     async with sessions() as session:
         session.add(
             AuctionRow(
@@ -82,7 +84,7 @@ async def _seed_auction(
                 bin=bin_listing,
                 status=status,
                 first_seen_at=NOW - timedelta(hours=1),
-                last_seen_at=NOW,
+                last_seen_at=resolved_seen,
                 end_time=resolved_end,
                 raw={"item_bytes": ""},
             )
@@ -111,6 +113,7 @@ async def _add_valuation(
     buy_price: int = 4_200_000,
     net_profit: int = 1_300_000,
     with_estimate: bool = True,
+    comparable_count: int = 20,
 ) -> None:
     async with sessions() as session:
         session.add(
@@ -133,7 +136,7 @@ async def _add_valuation(
                 margin=0.31 if with_estimate else None,
                 confidence="high",
                 expected_hold_hours=12.0,
-                comparable_count=20,
+                comparable_count=comparable_count,
                 exact_count=20,
                 effective_sample_size=18.0,
                 average_similarity=1.0,
@@ -233,6 +236,54 @@ def test_loads_active_opportunities_and_syncs_alerts() -> None:
                 assert len(active) == 1
                 assert active[0].auction_id == opportunities[0].auction_id
                 assert active[0].first_seen_at is not None
+        finally:
+            await engine.dispose()
+
+    asyncio.run(scenario())
+
+
+def test_single_comparable_is_not_an_opportunity() -> None:
+    async def scenario() -> None:
+        engine, repository, sessions = await _setup()
+        try:
+            await _seed_auction(sessions, "a")
+            await _add_valuation(sessions, "a", comparable_count=1)
+
+            opportunities = await repository.load_active_opportunities(now=NOW)
+
+            assert opportunities == []
+        finally:
+            await engine.dispose()
+
+    asyncio.run(scenario())
+
+
+def test_requires_cheapest_identical_listing_and_fresh_data() -> None:
+    async def scenario() -> None:
+        engine, repository, sessions = await _setup()
+        try:
+            await _seed_auction(sessions, "cheap", buy_price=66_800_000)
+            await _seed_auction(sessions, "expensive", buy_price=67_000_000)
+            await _seed_auction(
+                sessions,
+                "stale",
+                buy_price=1_000_000,
+                last_seen_at=NOW - timedelta(hours=1),
+            )
+
+            candidates = await repository.select_for_valuation(
+                limit=20,
+                ttl_cutoff=NOW - timedelta(minutes=10),
+                now=NOW,
+            )
+            assert {candidate.listing.auction_id for candidate in candidates} == {"cheap"}
+
+            await _add_valuation(sessions, "cheap", buy_price=66_800_000)
+            await _add_valuation(sessions, "expensive", buy_price=67_000_000)
+            await _add_valuation(sessions, "stale", buy_price=1_000_000)
+
+            opportunities = await repository.load_active_opportunities(now=NOW)
+            assert [item.auction_id for item in opportunities] == ["cheap"]
         finally:
             await engine.dispose()
 

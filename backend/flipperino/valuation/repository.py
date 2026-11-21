@@ -5,7 +5,7 @@ from typing import Protocol
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ..models import AuctionRow, ItemFeatureRow, SaleRow, ValuationRow
+from ..models import AuctionRow, AuctionStatus, ItemFeatureRow, SaleRow, ValuationRow
 from ..normalizer.categories import Category
 from ..normalizer.features import NORMALIZER_VERSION, ItemFeatures
 from .types import ComparableSale, ListingSnapshot, ReplayTarget, Valuation
@@ -26,6 +26,15 @@ class ValuationRepository(Protocol):
     ) -> Sequence[ComparableSale]: ...
 
     async def find_listing(self, auction_id: str) -> ListingSnapshot | None: ...
+
+    async def find_market_ceiling(
+        self,
+        *,
+        auction_id: str,
+        feature_hash: str,
+        buy_price: int,
+        as_of: datetime,
+    ) -> int | None: ...
 
     async def store_valuation(
         self,
@@ -120,6 +129,32 @@ class SqlValuationRepository:
                 bin=auction.bin,
             )
 
+    async def find_market_ceiling(
+        self,
+        *,
+        auction_id: str,
+        feature_hash: str,
+        buy_price: int,
+        as_of: datetime,
+    ) -> int | None:
+        fresh_cutoff = as_of - timedelta(minutes=10)
+        async with self._sessions() as session:
+            value = await session.scalar(
+                select(func.min(AuctionRow.starting_bid))
+                .join(ItemFeatureRow, ItemFeatureRow.auction_id == AuctionRow.auction_id)
+                .where(
+                    AuctionRow.status == AuctionStatus.ACTIVE.value,
+                    AuctionRow.bin.is_(True),
+                    AuctionRow.end_time > as_of,
+                    AuctionRow.last_seen_at >= fresh_cutoff,
+                    AuctionRow.auction_id != auction_id,
+                    AuctionRow.starting_bid >= buy_price,
+                    ItemFeatureRow.feature_hash == feature_hash,
+                    ItemFeatureRow.normalizer_version == NORMALIZER_VERSION,
+                )
+            )
+            return int(value) if value is not None else None
+
     async def store_valuation(
         self,
         valuation: Valuation,
@@ -137,6 +172,7 @@ class SqlValuationRepository:
             "resale_low": estimate.low if estimate else None,
             "resale_median": estimate.median if estimate else None,
             "resale_high": estimate.high if estimate else None,
+            "market_ceiling": valuation.market_ceiling,
             "listing_fee": fees.listing if fees else None,
             "collection_tax": fees.collection if fees else None,
             "total_fees": fees.total if fees else None,

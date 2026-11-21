@@ -117,7 +117,8 @@ Restore into a fresh volume before starting the API.
 | --- | --- |
 | `/readyz` 503 | `docker compose ps`, database health, `FLIPPERINO_DATABASE_URL` |
 | No opportunities | Ranking may still be building valuations; inspect `valuations` count and API logs |
-| All opportunities low confidence | Live history is thin; check `sales` volume and replay coverage |
+| All opportunities low confidence | Live history is thin; low is opt-in and single-comparable listings are excluded; check `sales` volume and replay coverage |
+| A deal looks above market | The ranking requires the target to be the cheapest identical active BIN and caps resale at the next-cheapest; refresh the feed |
 | WS disconnected/reconnecting | Backend down, port mismatch in `flipperino.json`, or single-worker assumption violated |
 | Migration failure | `docker compose logs api`, run `alembic current`/`check` |
 | Huge database | Lower `FLIPPERINO_RETENTION_DAYS`, run maintenance manually, inspect `pg_total_relation_size` |

@@ -91,6 +91,7 @@ class Valuation:
     min_similarity: float
     fee_schedule_effective_from: date
     fees_in_game_verified: bool
+    market_ceiling: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

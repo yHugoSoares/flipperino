@@ -12,7 +12,7 @@ REST and WebSocket endpoints share the same query parameters:
 | --- | --- | --- |
 | `min_profit` | integer coins | Minimum `netProfit` |
 | `min_margin` | 0–1 | Minimum net margin |
-| `min_confidence` | `low`, `med`, `high` | Minimum confidence |
+| `min_confidence` | `low`, `med`, `high` | Minimum confidence; default `med` |
 | `max_price` | integer coins | Maximum buy price |
 | `purse` | integer coins | Hard purse cap; combined with `max_price` by taking the lower |
 | `categories` | comma list | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR` |

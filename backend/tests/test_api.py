@@ -52,6 +52,7 @@ async def _seed(database_url: str) -> None:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
+    current = datetime.now(UTC)
 
     rows = [
         ("a", "HYPERION", 4_200_000, 2_000_000, "high"),
@@ -72,9 +73,9 @@ async def _seed(database_url: str) -> None:
                     highest_bid=0,
                     bin=True,
                     status="active",
-                    first_seen_at=NOW - timedelta(hours=1),
-                    last_seen_at=NOW,
-                    end_time=NOW + timedelta(days=30),
+                    first_seen_at=current - timedelta(hours=1),
+                    last_seen_at=current,
+                    end_time=current + timedelta(days=30),
                     raw={"item_bytes": ""},
                 )
             )

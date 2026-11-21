@@ -18,7 +18,7 @@ class OpportunityFilters(BaseModel):
 
     min_profit: int = Field(default=0, ge=0)
     min_margin: float = Field(default=0.0, ge=0.0, le=1.0)
-    min_confidence: Confidence = Confidence.LOW
+    min_confidence: Confidence = Confidence.MED
     max_price: int | None = Field(default=None, ge=0)
     purse: int | None = Field(default=None, ge=0)
     categories: list[Category] = Field(default_factory=list)
@@ -114,5 +114,5 @@ def _float_value(value: str | None, default: float) -> float:
 
 def _confidence_value(value: str | None) -> Confidence:
     if not value:
-        return Confidence.LOW
+        return Confidence.MED
     return Confidence(value.lower())

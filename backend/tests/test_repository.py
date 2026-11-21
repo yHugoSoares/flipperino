@@ -158,3 +158,36 @@ def test_fail_run_records_error() -> None:
             await engine.dispose()
 
     asyncio.run(scenario())
+
+
+def test_reappearing_expired_auction_updates_instead_of_duplicating() -> None:
+    async def scenario() -> None:
+        engine, repository, sessions = await _repo()
+        try:
+            run_id = await repository.start_run(NOW)
+            await repository.apply_diff(_diff(new=(_auction("a"),)), run_id=run_id, observed_at=NOW)
+            await repository.finish_run(_summary(run_id, 1, 0, 0, 0))
+
+            first_seen = NOW.replace(hour=1)
+            async with sessions() as session:
+                row = await session.get(AuctionRow, "a")
+                assert row is not None
+                row.status = AuctionStatus.EXPIRED.value
+                row.first_seen_at = first_seen
+                await session.commit()
+
+            run_id = await repository.start_run(NOW)
+            await repository.apply_diff(_diff(new=(_auction("a"),)), run_id=run_id, observed_at=NOW)
+            await repository.finish_run(_summary(run_id, 1, 0, 0, 0))
+
+            async with sessions() as session:
+                row = await session.get(AuctionRow, "a")
+                assert row is not None
+                assert row.status == AuctionStatus.ACTIVE.value
+                assert row.first_seen_at.replace(tzinfo=UTC) == first_seen
+                count = await session.scalar(select(func.count()).select_from(AuctionRow))
+                assert count == 1
+        finally:
+            await engine.dispose()
+
+    asyncio.run(scenario())

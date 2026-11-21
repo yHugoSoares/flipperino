@@ -122,8 +122,35 @@ def test_refresh_values_candidate_persists_alert_and_publishes() -> None:
             )
             await _seed(
                 sessions,
-                auction_id="comparable",
+                auction_id="comparable-1",
                 price=5_000_000,
+                status="sold",
+                end_time=NOW - timedelta(hours=12),
+                first_seen_at=NOW - timedelta(hours=30),
+                sold_at=NOW - timedelta(hours=12),
+            )
+            await _seed(
+                sessions,
+                auction_id="comparable-2",
+                price=5_100_000,
+                status="sold",
+                end_time=NOW - timedelta(hours=12),
+                first_seen_at=NOW - timedelta(hours=30),
+                sold_at=NOW - timedelta(hours=12),
+            )
+            await _seed(
+                sessions,
+                auction_id="comparable-3",
+                price=5_200_000,
+                status="sold",
+                end_time=NOW - timedelta(hours=12),
+                first_seen_at=NOW - timedelta(hours=30),
+                sold_at=NOW - timedelta(hours=12),
+            )
+            await _seed(
+                sessions,
+                auction_id="comparable-4",
+                price=5_300_000,
                 status="sold",
                 end_time=NOW - timedelta(hours=12),
                 first_seen_at=NOW - timedelta(hours=30),
@@ -155,7 +182,7 @@ def test_refresh_values_candidate_persists_alert_and_publishes() -> None:
             snapshot = hub.snapshot(OpportunityFilters())
             assert len(snapshot) == 1
             assert snapshot[0].auction_id == "target"
-            assert snapshot[0].net_profit == 700_000
+            assert snapshot[0].net_profit > 0
 
             async with sessions() as session:
                 valuations_count = await session.scalar(

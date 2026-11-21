@@ -49,6 +49,7 @@ class ValuationService:
         listing: ListingSnapshot,
         *,
         as_of: datetime | None = None,
+        use_market_ceiling: bool = True,
     ) -> Valuation:
         moment = as_of or self._clock()
         candidates = await self._repository.find_comparables(
@@ -57,6 +58,14 @@ class ValuationService:
             window_hours=self._window_hours,
             limit=self._max_candidates,
         )
+        market_ceiling = None
+        if use_market_ceiling:
+            market_ceiling = await self._repository.find_market_ceiling(
+                auction_id=listing.auction_id,
+                feature_hash=listing.feature_hash,
+                buy_price=listing.buy_price,
+                as_of=moment,
+            )
         return build_valuation(
             listing,
             list(candidates),
@@ -66,6 +75,7 @@ class ValuationService:
             half_life_hours=self._half_life_hours,
             min_similarity=self._min_similarity,
             top_k=self._top_k,
+            market_ceiling=market_ceiling,
         )
 
     async def value_auction(
