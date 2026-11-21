@@ -163,15 +163,16 @@ def flip_list():
     col_y = py + 84
     draw.rectangle([cx + 1, col_y - 2, right - 2, col_y + 10], fill="#141C26")
     watch_x = right - 32
-    ends_x = watch_x - 60
+    open_x = watch_x - 46
+    ends_x = open_x - 58
     conf_x = ends_x - 60
     margin_x = conf_x - 52
-    profit_x = right - 280
+    profit_x = margin_x - 84
     buy_x = profit_x - 84
     name_x = cx + 12
     for x, label in ((name_x, "ITEM"), (buy_x, "BUY"), (profit_x, "PROFIT"),
                      (margin_x, "MARGIN"), (conf_x, "CONF"), (ends_x, "ENDS"),
-                     (watch_x + 6, "W")):
+                     (open_x + 21, "OPEN")):
         text(draw, (x, col_y), label, "faint", FS)
 
     top = col_y + 12
@@ -193,6 +194,9 @@ def flip_list():
                        fill=C[conf_color + "_dark"], outline=C[conf_color])
         text(draw, (conf_x + 2, y + 7), conf, conf_color, FS)
         text(draw, (ends_x, y + 6), ends, "muted", FS)
+        draw.rectangle([open_x, y + 4, open_x + 42, y + 20],
+                       fill=C["btn_green"], outline=C["green"])
+        center(draw, open_x + 21, y + 7, "OPEN", "green", FS)
         draw.rectangle([watch_x, y + 4, watch_x + 18, y + 20],
                        fill=C["btn_gold"] if watched else C["btn"],
                        outline=C["gold"] if watched else C["border"])
@@ -385,49 +389,65 @@ def settings_filters():
 
 
 def chat():
-    image, draw = canvas(1280, 420)
-    # dim world behind the chat
-    draw.rectangle([0, 0, 1280, 420], fill="#0B1620")
-    draw.rectangle([40, 40, 900, 380], fill="#0E1A26", outline="#1E3040")
+    image, draw = canvas(1280, 560)
+    draw.rectangle([0, 0, 1280, 560], fill="#0B1620")
+    draw.rectangle([30, 30, 1250, 530], fill="#0E1A26", outline="#1E3040")
+    text(draw, (56, 48), "CHAT ALERT STYLES", "gold")
+    text(draw, (56, 66), "switch in Settings > Alerts > Chat alert style", "faint", FS)
 
-    text(draw, (70, 60), "CHAT OVERHAUL", "gold")
-    text(draw, (70, 78), "multi-line card · colored values · clickable actions", "faint", FS)
+    def label(x, y, value):
+        text(draw, (x, y), value, "faint", FS)
 
-    y = 118
-    text(draw, (70, y), "» FLIP ", "gold")
-    text(draw, (128, y), "[Lvl 151] Rose Dragon", "text")
+    y = 104
+    label(56, y, "DETAILED")
+    text(draw, (56, y + 16), "» FLIP ", "gold")
+    text(draw, (122, y + 16), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (330, y + 16), "+54.5M", "green")
+    text(draw, (402, y + 16), "13%", "green")
+    y += 34
+    text(draw, (68, y), "buy ", "faint")
+    text(draw, (108, y), "402.5M", "muted")
+    text(draw, (170, y), " -> ", "gold")
+    text(draw, (206, y), "sell ", "faint")
+    text(draw, (246, y), "466.0M", "blue")
     y += 18
-    text(draw, (70, y), "  buy ", "faint")
-    text(draw, (118, y), "402.5M", "muted")
-    text(draw, (180, y), " -> ", "gold")
-    text(draw, (216, y), "sell ", "faint")
-    text(draw, (256, y), "466.0M", "blue")
-    text(draw, (330, y), "+54.5M", "green")
-    text(draw, (402, y), "13%", "green")
-    y += 18
-    text(draw, (70, y), "  ", "faint")
-    text(draw, (86, y), "med", "orange")
-    text(draw, (118, y), " · ends ", "muted")
-    text(draw, (170, y), "2h 14m", "muted")
-    text(draw, (236, y), " · WEAK_COMPARABLES", "orange")
-    y += 18
-    for label, color, x in (("[Open]", "green", 86), ("[Why]", "blue", 160),
-                            ("[Watch]", "gold", 228)):
-        text(draw, (x, y), label, color)
+    text(draw, (68, y), "med", "orange")
+    text(draw, (98, y), " · ends ", "muted")
+    text(draw, (150, y), "2h 14m", "muted")
+    text(draw, (214, y), " · WEAK_COMPARABLES", "orange")
+    text(draw, (360, y), "[Open]", "green")
+    text(draw, (422, y), "[Why]", "blue")
+    text(draw, (478, y), "[Watch]", "gold")
 
-    y += 40
-    draw.rectangle([70, y - 8, 880, y - 7], fill=C["border"])
-    text(draw, (70, y + 4), "» scanner ", "gold")
-    text(draw, (150, y + 4), "connected", "green")
-    y += 26
-    text(draw, (70, y), "» COMMANDS", "gold")
-    y += 18
-    for cmd, desc in (("/flipperino", "open the flip menu"),
-                      ("/flipperino why <id>", "valuation breakdown"),
-                      ("/flipperino open <id>", "open an auction you still buy manually")):
-        text(draw, (86, y), cmd, "gold", FS)
-        text(draw, (260, y), desc, "muted", FS)
-        y += 15
+    y += 50
+    draw.rectangle([56, y - 8, 1224, y - 7], fill=C["border"])
+    label(56, y + 4, "NORMAL")
+    text(draw, (56, y + 20), "» FLIP ", "gold")
+    text(draw, (122, y + 20), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (330, y + 20), "+54.5M", "green")
+    text(draw, (402, y + 20), "13%", "green")
+    text(draw, (452, y + 20), "[Open]", "green")
+    y += 38
+    text(draw, (68, y), "buy ", "faint")
+    text(draw, (108, y), "402.5M", "muted")
+    text(draw, (170, y), " -> ", "gold")
+    text(draw, (206, y), "sell ", "faint")
+    text(draw, (246, y), "466.0M", "blue")
+    text(draw, (316, y), " · ", "faint")
+    text(draw, (334, y), "med", "orange")
+    text(draw, (364, y), " · ends 2h 14m", "muted")
+
+    y += 50
+    draw.rectangle([56, y - 8, 1224, y - 7], fill=C["border"])
+    label(56, y + 4, "SIMPLIFIED")
+    text(draw, (56, y + 20), "» ", "gold")
+    text(draw, (76, y + 20), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (284, y + 20), "  +54.5M", "green")
+    text(draw, (356, y + 20), "[Open]", "green")
+
+    y += 56
+    text(draw, (56, y), "Normal is the default: two lines, profit plus buy/sell.", "faint", FS)
+    text(draw, (56, y + 16), "Simplified is one line. Detailed adds confidence, flags and three actions.", "faint", FS)
     image.save(OUT / "chat.png")
 
 

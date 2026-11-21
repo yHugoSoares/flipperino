@@ -294,7 +294,8 @@ public final class FlipListScreen extends Screen {
         }
         extractor.text(this.font, Component.literal("CONF"), confX, y, Theme.FAINT);
         extractor.text(this.font, Component.literal("ENDS"), endsX, y, Theme.FAINT);
-        extractor.text(this.font, Component.literal("W"), watchX + 6, y, Theme.FAINT);
+        extractor.centeredText(this.font, Component.literal("OPEN"), openX() + 21, y,
+                Theme.FAINT);
     }
 
     private void drawRows(GuiGraphicsExtractor extractor, int mouseX, int mouseY) {
@@ -374,6 +375,12 @@ public final class FlipListScreen extends Screen {
                             opportunity.endsAtInstant(), Instant.now())),
                     endsX, y + 7, Theme.MUTED);
 
+            int openX = openX();
+            extractor.fill(openX, y + 4, openX + 42, y + 20, Theme.BTN_GREEN);
+            Theme.border(extractor, openX, y + 4, 42, 16, Theme.GREEN);
+            extractor.centeredText(this.font, Component.literal("OPEN"),
+                    openX + 21, y + 8, Theme.GREEN);
+
             boolean watched = watchlist.contains(opportunity.auctionId());
             extractor.fill(watchX, y + 4, watchX + 18, y + 20,
                     watched ? Theme.BTN_GOLD : Theme.BTN);
@@ -430,7 +437,7 @@ public final class FlipListScreen extends Screen {
     }
 
     private int profitX() {
-        return contentRight() - 30 - 58 - 58 - (compact() ? 0 : 50) - 84;
+        return compact() ? confX() - 84 : marginX() - 84;
     }
 
     private int marginX() {
@@ -441,8 +448,12 @@ public final class FlipListScreen extends Screen {
         return endsX() - 60;
     }
 
+    private int openX() {
+        return watchX() - 46;
+    }
+
     private int endsX() {
-        return watchX() - 60;
+        return openX() - 58;
     }
 
     private int watchX() {
@@ -469,6 +480,13 @@ public final class FlipListScreen extends Screen {
         }
 
         Opportunity opportunity = view.get(index);
+        if (event.x() >= openX() && event.x() <= openX() + 42) {
+            if (this.minecraft.player != null) {
+                clickCommandAction(this.minecraft.player,
+                        "/flipperino open " + opportunity.auctionId(), this);
+            }
+            return true;
+        }
         if (event.x() >= watchX() - 2 && event.x() <= watchX() + 20) {
             watchlist.toggle(opportunity.auctionId());
             notice = null;

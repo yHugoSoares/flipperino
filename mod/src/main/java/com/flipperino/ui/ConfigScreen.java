@@ -45,6 +45,7 @@ public final class ConfigScreen extends Screen {
     private EditBox hudY;
 
     private FlatButton confidence;
+    private FlatButton chatDetail;
     private FlatButton alerts;
     private FlatButton sound;
     private FlatButton dnd;
@@ -162,6 +163,15 @@ public final class ConfigScreen extends Screen {
                         "DUNGEON_ARMOR", "Armor");
             }
             case ALERTS -> {
+                chatDetail = addRenderableWidget(new FlatButton(
+                        fieldX(0), fieldY(1), columnWidth(), BOX_HEIGHT,
+                        Component.literal("Chat: " + capitalize(draft.chatDetail)),
+                        this.font, Theme.BTN_BLUE, Theme.BLUE, Theme.BLUE,
+                        () -> {
+                            draft.chatDetail = nextChatDetail(draft.chatDetail);
+                            chatDetail.setMessage(Component.literal(
+                                    "Chat: " + capitalize(draft.chatDetail)));
+                        }));
                 cooldown = textBox(fieldX(0), fieldY(0),
                         Integer.toString(draft.alertCooldownSeconds), 6);
                 maxAlerts = textBox(fieldX(1), fieldY(0),
@@ -248,6 +258,7 @@ public final class ConfigScreen extends Screen {
             case ALERTS -> {
                 label(extractor, 0, 0, "Cooldown (seconds)");
                 label(extractor, 1, 0, "Alerts / minute");
+                label(extractor, 0, 1, "Chat alert style");
                 text(extractor, contentX(), fieldY(2) - 14, "TOGGLES");
                 hint(extractor, "DND silences chat and sound without stopping scans.");
             }
@@ -383,6 +394,21 @@ public final class ConfigScreen extends Screen {
 
     private static Component toggleLabel(String label, boolean enabled) {
         return Component.literal(label + " " + (enabled ? "ON" : "OFF"));
+    }
+
+    private static String nextChatDetail(String value) {
+        return switch (value) {
+            case "simplified" -> "normal";
+            case "normal" -> "detailed";
+            default -> "simplified";
+        };
+    }
+
+    private static String capitalize(String value) {
+        if (value == null || value.isEmpty()) {
+            return "Normal";
+        }
+        return Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
 
     private static String nextConfidence(String value) {

@@ -49,6 +49,7 @@ it on Save.
   "alertsEnabled": true,
   "alertSound": true,
   "doNotDisturb": false,
+  "chatDetail": "normal",
   "alertCooldownSeconds": 15,
   "maxAlertsPerMinute": 6,
   "scanIntervalSeconds": 60,
@@ -70,6 +71,7 @@ it on Save.
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR`; empty means all |
 | `blacklist` / `whitelist` | Item ids; whitelist is exclusive when non-empty |
 | `alertsEnabled` / `alertSound` / `doNotDisturb` | Chat alert behavior |
+| `chatDetail` | `detailed`, `normal`, or `simplified` alert cards |
 | `alertCooldownSeconds` / `maxAlertsPerMinute` | Alert spacing and rate cap |
 | `scanIntervalSeconds` | Full market scan cadence (default 60) |
 | `fastPollSeconds` | Page-0 poll cadence (default 5, min 3) |
@@ -116,13 +118,15 @@ See [`docs/ui.md`](ui.md) for rendered previews of the menu, detail, settings, a
 
 - **Menu shell:** a left rail switches between Flips, Watched, Journal, Settings, and Help. Screens
   share one dark panel palette, flat colored buttons, and pill-style status/confidence chips.
-- **Flip list:** confidence bars, zebra rows, right-aligned buy/profit/margin, countdown, and a
-  per-row star. Sort by profit, margin, confidence, or ending; filter to the watchlist; rescan.
+- **Flip list:** confidence bars, zebra rows, right-aligned buy/profit/margin, countdown, a green
+  OPEN button per row, and a per-row star. Sort by profit, margin, confidence, or ending; filter to
+  the watchlist; rescan.
 - **Explanation:** buy/resale/profit cards first, then fees, comparables, hold time, `WHY THIS FLIP`
   reasoning, a `PLAN`, warning pills, and Back/Watch/Log buy/Reload/Open.
 - **Settings:** sectioned into General, Filters, Alerts, and Display, with Save/Cancel/Reset pinned
   to the bottom.
-- **Chat:** alerts are a three-line card with clickable `[Open] [Why] [Watch]`; `/flipperino help`
+- **Chat:** alerts come in `detailed` (three lines, `[Open] [Why] [Watch]`), `normal` (two lines,
+  `[Open]`), or `simplified` (one line, `[Open]`). Switch in Settings → Alerts. `/flipperino help`
   and `/flipperino status` use the same prefix and colors.
 - **Journal:** open/sold entries, realized profit after fees, ROI, win rate, hold time, estimate
   error.

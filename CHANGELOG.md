@@ -35,8 +35,12 @@ All notable changes to this project are documented here. The format follows
   menu with a left rail (Flips, Watched, Journal, Settings, Help), confidence bars, zebra rows and
   a per-row watch toggle.
 - Settings is sectioned into General, Filters, Alerts and Display instead of one long form.
-- Chat alerts are a three-line card with a gold `»` prefix and clickable `[Open] [Why] [Watch]`.
-  Added `/flipperino why <auctionId>` to open the valuation breakdown from chat.
+- Chat alerts use a gold `»` prefix and clickable actions. Added a `chatDetail` setting with
+  `detailed` (three lines, `[Open] [Why] [Watch]`), `normal` (two lines, `[Open]`), and
+  `simplified` (one line, `[Open]`).
+- Added `/flipperino why <auctionId>` to open the valuation breakdown from chat.
+- Every flip row now has a green OPEN button that runs `/flipperino open <id>` after the local
+  active check.
 - Added rendered previews in `docs/ui.md` and `docs/ui/render.py`.
 
 ### Fixed — market data integrity

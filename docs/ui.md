@@ -27,7 +27,8 @@ The board itself:
 - A single confidence bar on the left of every row: green `high`, orange `med`,
   red `low`.
 - Zebra rows, hover outline, right-aligned `BUY / PROFIT / MARGIN`,
-  `ENDS` countdown, and a star toggle for the watchlist.
+  `ENDS` countdown, a green **OPEN** button on every row, and a star toggle for
+  the watchlist. Clicking elsewhere on the row opens the full breakdown.
 - Color-coded toolbar: blue sort, gold watch filter, green rescan, red close.
 - Sidebar footer always shows the watchlist and total deal count.
 
@@ -60,7 +61,15 @@ The board itself:
 
 ![Chat card](ui/chat.png)
 
-Alerts are now a three-line card instead of one long string:
+Alerts have three styles, switched in **Settings → Alerts → Chat alert style**:
+
+- **Detailed** — three lines with confidence, countdown, risk flags, and
+  `[Open] [Why] [Watch]`.
+- **Normal** (default) — two lines: profit and `[Open]`, then buy/sell and
+  confidence.
+- **Simplified** — one line: item, profit, `[Open]`.
+
+The detailed card:
 
 1. `» FLIP` in gold plus the item name.
 2. Buy price, an arrow, the resale anchor, then the post-fee profit and margin.

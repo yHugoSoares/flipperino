@@ -16,6 +16,7 @@ public final class FlipperinoConfig {
             "DUNGEON_WEAPON",
             "DUNGEON_ARMOR");
     private static final Set<String> CONFIDENCE = Set.of("low", "med", "high");
+    private static final Set<String> CHAT_DETAIL = Set.of("detailed", "normal", "simplified");
 
     public transient String serverUrl = DEFAULT_SERVER_URL;
     public long minProfit = 500_000L;
@@ -30,6 +31,8 @@ public final class FlipperinoConfig {
     public boolean alertsEnabled = true;
     public boolean alertSound = true;
     public boolean doNotDisturb = false;
+    /** Chat alert verbosity: detailed, normal, or simplified. */
+    public String chatDetail = "normal";
     public int alertCooldownSeconds = 15;
     public int maxAlertsPerMinute = 6;
     public int scanIntervalSeconds = 60;
@@ -57,6 +60,7 @@ public final class FlipperinoConfig {
         copy.alertsEnabled = alertsEnabled;
         copy.alertSound = alertSound;
         copy.doNotDisturb = doNotDisturb;
+        copy.chatDetail = chatDetail;
         copy.alertCooldownSeconds = alertCooldownSeconds;
         copy.maxAlertsPerMinute = maxAlertsPerMinute;
         copy.scanIntervalSeconds = scanIntervalSeconds;
@@ -80,6 +84,7 @@ public final class FlipperinoConfig {
 
         alertCooldownSeconds = (int) clamp(alertCooldownSeconds, 0, 3_600);
         maxAlertsPerMinute = (int) clamp(maxAlertsPerMinute, 1, 60);
+        chatDetail = normalizeChatDetail(chatDetail);
         scanIntervalSeconds = (int) clamp(scanIntervalSeconds, 30, 3_600);
         fastPollSeconds = (int) clamp(fastPollSeconds, 3, 60);
         hudX = (int) Math.max(0, hudX);
@@ -101,6 +106,11 @@ public final class FlipperinoConfig {
             return DEFAULT_SERVER_URL;
         }
         return text;
+    }
+
+    private static String normalizeChatDetail(String value) {
+        String text = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        return CHAT_DETAIL.contains(text) ? text : "normal";
     }
 
     private static String normalizeConfidence(String value) {

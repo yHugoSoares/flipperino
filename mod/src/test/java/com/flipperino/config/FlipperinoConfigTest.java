@@ -13,8 +13,23 @@ class FlipperinoConfigTest {
 
         assertEquals(FlipperinoConfig.DEFAULT_SERVER_URL, config.serverUrl);
         assertEquals("med", config.minConfidence);
+        assertEquals("normal", config.chatDetail);
         assertTrue(config.categories.isEmpty());
         assertTrue(config.alertsEnabled);
+    }
+
+    @Test
+    void chatDetailNormalizesToKnownStyles() {
+        FlipperinoConfig config = new FlipperinoConfig();
+
+        config.chatDetail = "SIMPLIFIED";
+        assertEquals("simplified", config.normalize().chatDetail);
+
+        config.chatDetail = "detailed";
+        assertEquals("detailed", config.normalize().chatDetail);
+
+        config.chatDetail = "verbose";
+        assertEquals("normal", config.normalize().chatDetail);
     }
 
     @Test

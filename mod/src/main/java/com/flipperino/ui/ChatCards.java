@@ -36,7 +36,8 @@ public final class ChatCards {
         return prefix().append(Component.literal(text).withStyle(color));
     }
 
-    public static List<Component> alert(Opportunity opportunity, Instant now) {
+    public static List<Component> alert(Opportunity opportunity, Instant now, String detail) {
+        String mode = detail == null ? "normal" : detail.toLowerCase(Locale.ROOT);
         String name = opportunity.item().name();
         if (name == null || name.isBlank()) {
             name = opportunity.item().itemId();
@@ -48,27 +49,51 @@ public final class ChatCards {
         long profit = opportunity.netProfit();
         ChatFormatting profitColor = profit >= 0 ? GREEN : RED;
         String percent = String.format(Locale.ROOT, "%.0f%%", opportunity.margin() * 100.0);
+        MutableComponent open = action("[Open]", GREEN,
+                "/flipperino open " + opportunity.auctionId(),
+                "Open the auction. You still buy manually.");
+        List<Component> lines = new ArrayList<>(3);
+
+        if ("simplified".equals(mode)) {
+            lines.add(prefix()
+                    .append(Component.literal(name).withStyle(WHITE))
+                    .append(Component.literal((profit >= 0 ? "  +" : "  -")
+                                    + Coins.compact(Math.abs(profit)))
+                            .withStyle(profitColor, ChatFormatting.BOLD))
+                    .append(Component.literal("  ")).append(open));
+            return lines;
+        }
 
         MutableComponent header = prefix()
                 .append(Component.literal("FLIP ").withStyle(GOLD, ChatFormatting.BOLD))
-                .append(Component.literal(name).withStyle(WHITE));
+                .append(Component.literal(name).withStyle(WHITE))
+                .append(Component.literal((profit >= 0 ? "  +" : "  -")
+                                + Coins.compact(Math.abs(profit)))
+                        .withStyle(profitColor, ChatFormatting.BOLD))
+                .append(Component.literal(" " + percent).withStyle(profitColor));
 
         MutableComponent numbers = Component.literal("  buy ").withStyle(DARK)
                 .append(Component.literal(Coins.compact(opportunity.buyPrice())).withStyle(GRAY))
                 .append(Component.literal("  ->  ").withStyle(GOLD))
                 .append(Component.literal("sell ").withStyle(DARK))
                 .append(Component.literal(Coins.compact(opportunity.resale().median()))
-                        .withStyle(AQUA))
-                .append(Component.literal("  "))
-                .append(Component.literal((profit >= 0 ? "+" : "-")
-                                + Coins.compact(Math.abs(profit)))
-                        .withStyle(profitColor, ChatFormatting.BOLD))
-                .append(Component.literal(" " + percent).withStyle(profitColor));
+                        .withStyle(AQUA));
+
+        if ("normal".equals(mode)) {
+            header.append(Component.literal("  ")).append(open);
+            lines.add(header);
+            lines.add(numbers
+                    .append(Component.literal("  ·  ").withStyle(DARK))
+                    .append(Component.literal(opportunity.confidence())
+                            .withStyle(confidenceColor(opportunity.confidence())))
+                    .append(Component.literal(" · ends ").withStyle(GRAY))
+                    .append(Component.literal(remaining(opportunity.endsAtInstant(), now))
+                            .withStyle(GRAY)));
+            return lines;
+        }
 
         MutableComponent actions = Component.literal("  ")
-                .append(action("[Open]", GREEN,
-                        "/flipperino open " + opportunity.auctionId(),
-                        "Open the auction. You still buy manually."))
+                .append(open)
                 .append(action("[Why]", AQUA,
                         "/flipperino why " + opportunity.auctionId(),
                         "Open the valuation breakdown."))
@@ -88,7 +113,6 @@ public final class ChatCards {
         }
         meta.append(actions);
 
-        List<Component> lines = new ArrayList<>(3);
         lines.add(header);
         lines.add(numbers);
         lines.add(meta);

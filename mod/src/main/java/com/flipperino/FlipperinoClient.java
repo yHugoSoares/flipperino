@@ -57,7 +57,7 @@ public final class FlipperinoClient implements ClientModInitializer {
 
         ConfigManager configs = ConfigManager.defaultConfig();
         Executor clientThread = task -> Minecraft.getInstance().execute(task);
-        MinecraftAlertSink sink = new MinecraftAlertSink();
+        MinecraftAlertSink sink = new MinecraftAlertSink(configs::get);
         AlertManager alerts = new AlertManager(configs::get, sink);
         OpportunityStore store = new OpportunityStore();
         LocalSalesStore salesStore = new LocalSalesStore(
