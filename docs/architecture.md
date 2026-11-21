@@ -71,7 +71,8 @@ Tables added in Milestone 2: `auctions`, `sales`, `snapshot_runs`. Milestone 3 a
 The normalizer runs independently of the fetch cycle and processes a bounded batch of auctions that
 lack a current-version feature row.
 
-- Supported categories: pets, dungeon weapons, dungeon armor. Everything else is stored as
+- Supported categories: pets, dungeon weapons, drills, mining armor, foraging tools and armor,
+  fishing gear, and accessories. Dungeon armor was removed. Everything else is stored as
   `UNKNOWN` to mark it processed.
 - `item_bytes` is base64 → gzip → NBT; `ExtraAttributes` supplies ids, enchants, stars, reforges,
   gems, scrolls, pet info, and attributes. Display names are used only for pet level.

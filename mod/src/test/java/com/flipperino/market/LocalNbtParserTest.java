@@ -45,23 +45,23 @@ class LocalNbtParserTest {
     }
 
     @Test
-    void parsesDungeonArmor() throws IOException {
+    void dungeonArmorIsExcluded() throws IOException {
         LocalFeatures features = LocalNbtParser.parse(
                 "Ancient Maxor's Boots",
                 "MYTHIC",
                 encoded("armor"));
 
-        assertNotNull(features);
-        assertEquals("SPEED_WITHER_BOOTS", features.itemId());
-        assertEquals(LocalCategories.DUNGEON_ARMOR, features.category());
+        assertNull(features);
     }
 
     @Test
     void tierIsPartOfTheGroupingHash() throws IOException {
-        String item = encoded("armor");
-        LocalFeatures mythic = LocalNbtParser.parse("Ancient Maxor's Boots", "MYTHIC", item);
-        LocalFeatures legendary = LocalNbtParser.parse("Ancient Maxor's Boots", "LEGENDARY", item);
+        String item = encoded("weapon");
+        LocalFeatures mythic = LocalNbtParser.parse("Heroic Hyperion", "MYTHIC", item);
+        LocalFeatures legendary = LocalNbtParser.parse("Heroic Hyperion", "LEGENDARY", item);
 
+        assertNotNull(mythic);
+        assertNotNull(legendary);
         assertNotEquals(mythic.featureHash(), legendary.featureHash());
     }
 

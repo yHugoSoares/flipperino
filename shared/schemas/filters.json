@@ -14,7 +14,7 @@
     "limit": { "type": "integer", "minimum": 1, "maximum": 500 },
     "categories": {
       "type": "array",
-      "items": { "enum": ["PET", "DUNGEON_WEAPON", "DUNGEON_ARMOR", "UNKNOWN"] },
+      "items": { "enum": ["PET", "DUNGEON_WEAPON", "DRILL", "MINING_ARMOR", "FORAGING_TOOL", "FORAGING_ARMOR", "FISHING", "ACCESSORY", "UNKNOWN"] },
       "uniqueItems": true
     },
     "blacklist": {

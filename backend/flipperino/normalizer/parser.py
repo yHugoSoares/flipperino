@@ -23,11 +23,15 @@ def normalize_item(
 
     normalized_tier = (tier or "").strip().upper() or None
     has_pet_info = "petInfo" in decoded.extra_attributes
-    category = classify(decoded.item_id, has_pet_info=has_pet_info)
+    category = classify(
+        decoded.item_id,
+        has_pet_info=has_pet_info,
+        display_name=decoded.display_name or fallback_name,
+    )
 
     if category is Category.PET:
         return _pet_features(decoded, normalized_tier, fallback_name)
-    if category in (Category.DUNGEON_WEAPON, Category.DUNGEON_ARMOR):
+    if category is not Category.UNKNOWN:
         return _equipment_features(decoded, category, normalized_tier)
     return ItemFeatures(
         item_id=decoded.item_id or "UNKNOWN",

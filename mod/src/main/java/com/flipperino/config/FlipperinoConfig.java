@@ -14,7 +14,12 @@ public final class FlipperinoConfig {
     private static final Set<String> CATEGORIES = Set.of(
             "PET",
             "DUNGEON_WEAPON",
-            "DUNGEON_ARMOR");
+            "DRILL",
+            "MINING_ARMOR",
+            "FORAGING_TOOL",
+            "FORAGING_ARMOR",
+            "FISHING",
+            "ACCESSORY");
     private static final Set<String> CONFIDENCE = Set.of("low", "med", "high");
     private static final Set<String> CHAT_DETAIL = Set.of("detailed", "normal", "simplified");
 

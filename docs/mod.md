@@ -68,7 +68,7 @@ it on Save.
 | `minMargin` | Minimum net margin (0–1) |
 | `minConfidence` | `low`, `med`, or `high`; keep `med` for reliability |
 | `maxPrice` / `purse` | Buy-price caps |
-| `categories` | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR`; empty means all |
+| `categories` | `PET`, `DUNGEON_WEAPON`, `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, `ACCESSORY`; empty means all |
 | `blacklist` / `whitelist` | Item ids; whitelist is exclusive when non-empty |
 | `alertsEnabled` / `alertSound` / `doNotDisturb` | Chat alert behavior |
 | `chatDetail` | `detailed`, `normal`, or `simplified` alert cards |

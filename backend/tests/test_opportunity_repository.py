@@ -19,7 +19,7 @@ from flipperino.models import (
     ValuationRow,
 )
 from flipperino.normalizer.categories import Category
-from flipperino.normalizer.features import ItemFeatures
+from flipperino.normalizer.features import NORMALIZER_VERSION, ItemFeatures
 from flipperino.opportunities.repository import SqlOpportunityRepository
 
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
@@ -66,7 +66,7 @@ async def _seed_auction(
     end_time: datetime | None = None,
     status: str = "active",
     bin_listing: bool = True,
-    version: str = "1",
+    version: str = NORMALIZER_VERSION,
     last_seen_at: datetime | None = None,
 ) -> ItemFeatures:
     chosen = features or _features()

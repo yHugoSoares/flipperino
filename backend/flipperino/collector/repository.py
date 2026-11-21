@@ -5,7 +5,14 @@ from typing import Protocol
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ..models import AuctionRow, AuctionStatus, SaleRow, SnapshotRunRow, SnapshotStatus
+from ..models import (
+    AuctionRow,
+    AuctionStatus,
+    ItemFeatureRow,
+    SaleRow,
+    SnapshotRunRow,
+    SnapshotStatus,
+)
 from .schemas import Auction
 from .types import AuctionState, RunSummary, SnapshotDiff
 
@@ -173,6 +180,24 @@ class SqlCollectorRepository:
                     value for value in result.scalars() if isinstance(value, str)
                 )
 
+            missing_item_ids = [
+                sale.auction_id
+                for sale in diff.sold
+                if sale.auction_id not in existing_sales
+                and (rows.get(sale.auction_id) is None
+                     or rows[sale.auction_id].item_id is None)
+            ]
+            feature_item_ids: dict[str, str] = {}
+            for chunk in _chunks(missing_item_ids, 500):
+                result = await session.execute(
+                    select(ItemFeatureRow.auction_id, ItemFeatureRow.item_id).where(
+                        ItemFeatureRow.auction_id.in_(chunk)
+                    )
+                )
+                for feature in result.all():
+                    if feature.item_id is not None:
+                        feature_item_ids[feature.auction_id] = feature.item_id
+
             for sale in diff.sold:
                 row = rows.get(sale.auction_id)
                 if row is not None:
@@ -188,7 +213,11 @@ class SqlCollectorRepository:
                         auction_id=sale.auction_id,
                         seller_uuid=sale.seller_uuid or (row.seller_uuid if row else None),
                         buyer_uuid=sale.buyer_uuid,
-                        item_id=row.item_id if row else None,
+                        item_id=(
+                            row.item_id
+                            if row is not None and row.item_id is not None
+                            else feature_item_ids.get(sale.auction_id)
+                        ),
                         price=sale.price,
                         bin=sale.bin,
                         sold_at=sale.sold_at,

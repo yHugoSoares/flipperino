@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from flipperino.models import AuctionRow, Base, ItemFeatureRow, SaleRow, ValuationRow
 from flipperino.normalizer.categories import Category
-from flipperino.normalizer.features import ItemFeatures, compute_feature_hash
+from flipperino.normalizer.features import NORMALIZER_VERSION, ItemFeatures, compute_feature_hash
 from flipperino.valuation.engine import build_valuation
 from flipperino.valuation.repository import SqlValuationRepository
 from flipperino.valuation.types import ComparableSale
@@ -55,7 +55,7 @@ async def _seed(
     sold_at: datetime,
     first_seen_at: datetime,
     bin_sale: bool = True,
-    version: str = "1",
+    version: str = NORMALIZER_VERSION,
 ) -> None:
     async with sessions() as session:
         session.add(
@@ -130,7 +130,7 @@ async def _seed_active(
                 category=features.category.value,
                 tier=features.tier,
                 feature_hash=compute_feature_hash(features),
-                normalizer_version="1",
+                normalizer_version=NORMALIZER_VERSION,
                 features=features.model_dump(mode="json"),
                 normalized_at=last_seen_at,
             )

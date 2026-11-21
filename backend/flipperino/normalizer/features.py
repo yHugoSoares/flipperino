@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .categories import Category
 
-NORMALIZER_VERSION = "1"
+NORMALIZER_VERSION = "2"
 HASH_LENGTH = 32
 
 

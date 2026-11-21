@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 
 from flipperino.models import AuctionRow, Base, ItemFeatureRow
+from flipperino.normalizer.features import NORMALIZER_VERSION
 from flipperino.normalizer.repository import SqlNormalizerRepository
 from flipperino.normalizer.service import NormalizerService
 from tests.fixtures_loader import SampleItem, load_sample
@@ -85,10 +86,9 @@ def test_batch_normalizes_supported_categories_and_isolates_failures() -> None:
             assert summary.failed == 1
             assert summary.remaining == 0
             assert summary.by_category == {
-                "DUNGEON_ARMOR": 1,
                 "DUNGEON_WEAPON": 1,
                 "PET": 1,
-                "UNKNOWN": 1,
+                "UNKNOWN": 2,
             }
 
             async with sessions() as session:
@@ -96,7 +96,7 @@ def test_batch_normalizes_supported_categories_and_isolates_failures() -> None:
                 assert len(rows) == 4
                 for row in rows:
                     assert len(row.feature_hash) == 32
-                    assert row.normalizer_version == "1"
+                    assert row.normalizer_version == NORMALIZER_VERSION
                 broken = next(row for row in rows if row.auction_id == "broken-payload")
                 assert broken.error is not None
                 assert broken.category == "UNKNOWN"

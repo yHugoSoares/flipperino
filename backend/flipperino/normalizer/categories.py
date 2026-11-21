@@ -4,11 +4,16 @@ from enum import StrEnum
 class Category(StrEnum):
     PET = "PET"
     DUNGEON_WEAPON = "DUNGEON_WEAPON"
-    DUNGEON_ARMOR = "DUNGEON_ARMOR"
+    DRILL = "DRILL"
+    MINING_ARMOR = "MINING_ARMOR"
+    FORAGING_TOOL = "FORAGING_TOOL"
+    FORAGING_ARMOR = "FORAGING_ARMOR"
+    FISHING = "FISHING"
+    ACCESSORY = "ACCESSORY"
     UNKNOWN = "UNKNOWN"
 
 
-# Curated starter set: items whose stat/enchant/scroll composition drives price.
+# Weapon ids whose stat/enchant/scroll composition drives price.
 DUNGEON_WEAPON_IDS: frozenset[str] = frozenset(
     {
         "HYPERION",
@@ -30,49 +35,171 @@ DUNGEON_WEAPON_IDS: frozenset[str] = frozenset(
     }
 )
 
-DUNGEON_ARMOR_PREFIXES: tuple[str, ...] = (
-    "POWER_WITHER_",  # Necron
-    "SPEED_WITHER_",  # Maxor
-    "WISE_WITHER_",  # Storm
-    "TANK_WITHER_",  # Goldor
-    "SKELETON_MASTER_",
-    "SKELETON_LORD_",
-    "SHADOW_ASSASSIN_",
-    "ADAPTIVE_",
-    "ZOMBIE_KNIGHT_",
-    "ZOMBIE_SOLDIER_",
-    "ZOMBIE_COMMANDER_",
-    "ROTTEN_",
-    "HEAVY_",
-    "SNIPER_",
-    "MERCENARY_",
-    "SKELETOR_",
-    "CRYPT_",
+# Accessories are the highest-volume family on the auction house. Match the id suffix first so
+# items such as MINERAL_TALISMAN are not swallowed by the mining-armor prefixes.
+ACCESSORY_SUFFIXES: tuple[str, ...] = (
+    "_TALISMAN",
+    "_RING",
+    "_ARTIFACT",
+    "_RELIC",
+    "_NECKLACE",
+    "_CLOAK",
+    "_BELT",
+    "_GLOVES",
+    "_BRACELET",
+    "_CHARM",
 )
+ACCESSORY_NAME_WORDS: tuple[str, ...] = (
+    "TALISMAN",
+    "RING",
+    "ARTIFACT",
+    "RELIC",
+    "NECKLACE",
+    "CLOAK",
+    "BELT",
+    "GLOVES",
+    "BRACELET",
+    "CHARM",
+)
+ACCESSORY_IDS: frozenset[str] = frozenset({"DWARVEN_METAL"})
 
-DUNGEON_ARMOR_IDS: frozenset[str] = frozenset(
+DRILL_IDS: frozenset[str] = frozenset(
     {
-        "WITHER_HELMET",
-        "WITHER_CHESTPLATE",
-        "WITHER_LEGGINGS",
-        "WITHER_BOOTS",
-        "REAPER_MASK",
-        "BONZO_MASK",
-        "SPIRIT_MASK",
+        "GEMSTONE_GAUNTLET",
+        "TITANIUM_GAUNTLET",
+        "MITHRIL_GAUNTLET",
+        "GLOWSTONE_GAUNTLET",
+        "VANQUISHED_GLOWSTONE_GAUNTLET",
+        "PICKONIMBUS",
+        "JUNGLE_PICKAXE",
+        "LAPIS_PICKAXE",
+        "RUSTY_TITANIUM_PICKAXE",
+        "DIAMOND_PICKAXE",
     }
 )
 
+MINING_ARMOR_PREFIXES: tuple[str, ...] = (
+    "TANK_MINER_",
+    "MINER_",
+    "MINERAL_",
+    "GLOSSY_MINERAL_",
+    "HARDENED_DIAMOND_",
+    "ARMOR_OF_YOG_",
+    "DIVAN_",
+    "GLACITE_",
+    "HEAT_",
+    "FLAME_BREAKER_",
+    "EMBER_",
+    "GOBLIN_",
+    "CRYSTAL_",
+)
 
-def classify(item_id: str, *, has_pet_info: bool) -> Category:
-    """Classify an item by its SkyBlock id, never by its display name.
+FORAGING_TOOL_IDS: frozenset[str] = frozenset(
+    {
+        "TREECAPITATOR_AXE",
+        "JUNGLE_AXE",
+        "SWEET_AXE",
+        "ROOKIE_AXE",
+        "PROMISING_AXE",
+        "EFFICIENT_AXE",
+        "NEX_TITANUM",
+        "VENATOR_GENESIS",
+    }
+)
 
-    Display names change with reforge, stars, and color codes; ids are stable join keys.
+FORAGING_ARMOR_PREFIXES: tuple[str, ...] = (
+    "GROWTH_",
+    "MASTIFF_",
+    "SPEEDSTER_",
+    "YOUNG_DRAGON_",
+    "RABBIT_",
+    "FIG_",
+)
+
+FISHING_IDS: frozenset[str] = frozenset(
+    {
+        "ROD_OF_THE_SEA",
+        "LEGEND_ROD",
+        "MAGMA_ROD",
+        "INFERNO_ROD",
+        "HELLFIRE_ROD",
+        "SHINY_ROD",
+        "AUGER_ROD",
+        "YETI_ROD",
+        "FARMER_ROD",
+    }
+)
+
+FISHING_PREFIXES: tuple[str, ...] = (
+    "SHARK_SCALE_",
+    "DIVER_",
+    "ANGLER_",
+    "SPONGE_",
+    "SALMON_",
+    "SQUID_",
+)
+
+
+def classify(item_id: str, *, has_pet_info: bool, display_name: str = "") -> Category:
+    """Classify an item by id, falling back to the display name for opaque ids.
+
+    Display names are only a fallback: ids are stable join keys, but some families (notably
+    accessories) ship ids that do not describe the item.
     """
+
+    name = (display_name or "").upper()
 
     if has_pet_info or item_id == "PET":
         return Category.PET
     if item_id in DUNGEON_WEAPON_IDS:
         return Category.DUNGEON_WEAPON
-    if item_id in DUNGEON_ARMOR_IDS or item_id.startswith(DUNGEON_ARMOR_PREFIXES):
-        return Category.DUNGEON_ARMOR
+    if _is_accessory(item_id, name):
+        return Category.ACCESSORY
+    if _is_drill(item_id, name):
+        return Category.DRILL
+    if _is_foraging_tool(item_id, name):
+        return Category.FORAGING_TOOL
+    if _is_foraging_armor(item_id, name):
+        return Category.FORAGING_ARMOR
+    if _is_fishing(item_id, name):
+        return Category.FISHING
+    if item_id.startswith(MINING_ARMOR_PREFIXES):
+        return Category.MINING_ARMOR
     return Category.UNKNOWN
+
+
+def _is_accessory(item_id: str, name: str) -> bool:
+    if item_id in ACCESSORY_IDS or item_id.endswith(ACCESSORY_SUFFIXES):
+        return True
+    if "MINION SKIN" in name:
+        return False
+    return any(word in name for word in ACCESSORY_NAME_WORDS)
+
+
+def _is_drill(item_id: str, name: str) -> bool:
+    if "DRILL ENGINE" in name or item_id.endswith("_DRILL_ENGINE"):
+        return False
+    if item_id in DRILL_IDS:
+        return True
+    return "DRILL" in item_id or "PICKAXE" in item_id
+
+
+def _is_foraging_tool(item_id: str, name: str) -> bool:
+    if item_id in FORAGING_TOOL_IDS:
+        return True
+    return "HUNTAXE" in name or "TREECAPITATOR" in name
+
+
+def _is_foraging_armor(item_id: str, name: str) -> bool:
+    if item_id.startswith(FORAGING_ARMOR_PREFIXES):
+        return True
+    return any(word in name for word in ("MASTIFF", "SPEEDSTER", "GROWTH ARMOR"))
+
+
+def _is_fishing(item_id: str, name: str) -> bool:
+    if item_id in FISHING_IDS or item_id.startswith(FISHING_PREFIXES):
+        return True
+    return any(
+        word in name
+        for word in ("ROD OF THE SEA", "ROD OF LEGENDS", "AUGER ROD", "YETI ROD")
+    )

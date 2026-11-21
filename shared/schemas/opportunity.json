@@ -72,7 +72,7 @@
             "VERY_SPECIAL"
           ]
         },
-        "category": { "enum": ["PET", "DUNGEON_WEAPON", "DUNGEON_ARMOR", "UNKNOWN"] },
+        "category": { "enum": ["PET", "DUNGEON_WEAPON", "DRILL", "MINING_ARMOR", "FORAGING_TOOL", "FORAGING_ARMOR", "FISHING", "ACCESSORY", "UNKNOWN"] },
         "featureHash": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" }
       }
     }

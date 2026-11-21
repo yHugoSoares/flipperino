@@ -150,7 +150,7 @@ def test_parse_query_filters_accepts_comma_lists_and_caps() -> None:
             "min_margin": "0.15",
             "min_confidence": "med",
             "purse": "10000000",
-            "categories": "PET, DUNGEON_ARMOR",
+            "categories": "PET, ACCESSORY",
             "blacklist": "hyperion, terminator",
             "whitelist": "golden_dragon",
             "limit": "50",
@@ -161,7 +161,7 @@ def test_parse_query_filters_accepts_comma_lists_and_caps() -> None:
     assert filters.min_margin == 0.15
     assert filters.min_confidence is Confidence.MED
     assert filters.purse == 10_000_000
-    assert filters.categories == [Category.PET, Category.DUNGEON_ARMOR]
+    assert filters.categories == [Category.PET, Category.ACCESSORY]
     assert filters.blacklist == ["hyperion", "terminator"]
     assert filters.whitelist == ["golden_dragon"]
     assert filters.limit == 50

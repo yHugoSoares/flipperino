@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from flipperino.models import AuctionRow, Base, ItemFeatureRow
 from flipperino.normalizer.categories import Category
-from flipperino.normalizer.features import ItemFeatures, compute_feature_hash
+from flipperino.normalizer.features import NORMALIZER_VERSION, ItemFeatures, compute_feature_hash
 from flipperino.normalizer.repository import FeatureRecord, SqlNormalizerRepository
 from tests.fixtures_loader import SampleItem, load_sample
 
@@ -96,7 +96,7 @@ def test_pending_selection_and_versioned_reprocessing() -> None:
             async with sessions() as session:
                 row = await session.scalar(select(ItemFeatureRow))
                 assert row is not None
-                assert row.normalizer_version == "1"
+                assert row.normalizer_version == NORMALIZER_VERSION
         finally:
             await engine.dispose()
 

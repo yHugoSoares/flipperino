@@ -5,16 +5,23 @@ stable feature hash. Comparables join on that hash, not on display names.
 
 ## Supported categories
 
-| Category | Detection | Live volume (2026-11-20) |
+| Category | Detection | Live volume (2026-11-21) |
 | --- | --- | --- |
-| `PET` | `ExtraAttributes.petInfo` present, or id `PET` | 4,590 |
-| `DUNGEON_WEAPON` | Curated id set: Hyperion/Valkyrie/Astraea/Scylla, Terminator, Juju, Dark Claymore, Giant's Sword, Shadow Fury, Livid Dagger, Felthorn, Bouquet of Lies, Spirit Sword, Bonzo Staff, Necron's Blade | 618 |
-| `DUNGEON_ARMOR` | Wither sets, Skeleton Master/Lord, Shadow Assassin, Adaptive, Zombie Knight/Soldier/Commander, Rotten, Heavy, Sniper, Mercenary, Skeletor, Crypt, Wither base armor, Reaper/Bonzo/Spirit masks | 2,161 |
-| `UNKNOWN` | Anything else, stored once so it is not re-decoded every cycle | 33,443 |
+| `PET` | `ExtraAttributes.petInfo` present, or id `PET` | 11,363 |
+| `DUNGEON_WEAPON` | Curated id set: Hyperion/Valkyrie/Astraea/Scylla, Terminator, Juju, Dark Claymore, Giant's Sword, Shadow Fury, Livid Dagger, Felthorn, Bouquet of Lies, Spirit Sword, Bonzo Staff, Necron's Blade | 1,240 |
+| `ACCESSORY` | Id suffix (`_TALISMAN`, `_RING`, `_ARTIFACT`, `_RELIC`, `_NECKLACE`, `_CLOAK`, `_BELT`, `_GLOVES`, `_BRACELET`, `_CHARM`) or display-name fallback | 16,448 |
+| `DRILL` | `DRILL`/`PICKAXE` ids plus Gemstone/Titanium/Mithril/Glowstone gauntlets and Pickonimbus; drill **engines** excluded | 1,941 |
+| `MINING_ARMOR` | `TANK_MINER_`, `MINER_`, `MINERAL_`, `GLOSSY_MINERAL_`, `HARDENED_DIAMOND_`, `ARMOR_OF_YOG_`, `DIVAN_`, `GLACITE_`, `HEAT_`, `FLAME_BREAKER_`, `EMBER_`, `GOBLIN_`, `CRYSTAL_` | 4,452 |
+| `FORAGING_TOOL` | Treecapitator, Jungle/Sweet/Rookie/Promising/Efficient Axe, Huntaxes | 443 |
+| `FORAGING_ARMOR` | `GROWTH_`, `MASTIFF_`, `SPEEDSTER_`, `YOUNG_DRAGON_`, `RABBIT_`, `FIG_` | 1,036 |
+| `FISHING` | Rods of the Sea/Legends, Auger/Yeti/Magma/Inferno/Hellfire/Shiny rods, `SHARK_SCALE_`, `DIVER_`, `ANGLER_`, `SPONGE_`, `SALMON_`, `SQUID_` | 1,267 |
+| `UNKNOWN` | Anything else, including all dungeon armor (Skeleton Master, Shadow Assassin, Wither sets) | 67,719 |
 
-Enchanted books were part of the original plan but they are **Bazaar items**, not Auction House
-items. A scan of all 40,812 live listings found zero `ENCHANTED_BOOK` auctions, so dungeon armor
-replaced them.
+Ordering matters: accessories are checked before the mining-armor prefixes so `MINERAL_TALISMAN`
+is not swallowed by `MINERAL_`.
+
+Dungeon armor was removed after the 7-day report showed weak realized spreads (p75 ≈ 0) and noisy
+comparables. See `docs/market-report.md`.
 
 The registries live in `backend/flipperino/normalizer/categories.py`. Adding an item means adding
 its id or prefix there, bumping `NORMALIZER_VERSION`, and re-running the normalizer.

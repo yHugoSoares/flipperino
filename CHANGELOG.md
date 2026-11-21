@@ -48,6 +48,18 @@ All notable changes to this project are documented here. The format follows
   so liquid items with no identical competitor are not ignored. Wide variants such as Hyperion are
   excluded, gaps above 4x are rejected, and a 1% relist undercut is applied.
 
+### Changed — market coverage
+
+- Removed `DUNGEON_ARMOR` (Skeleton Master/Lord, Shadow Assassin, Adaptive, Wither sets, and the
+  rest). Those items are now unknown and never valued.
+- Added `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, and `ACCESSORY`.
+  Classification uses the item id first and the display name as a fallback for opaque ids.
+- Drill engines are excluded from `DRILL`; accessories are matched before mining-armor prefixes.
+- Bumped the normalizer to version 2 and re-normalized 105,909 auctions.
+- Collector sales now resolve `item_id` from auction features, enabling family-level velocity.
+- Added `backend/scripts/market_report.sql` and `docs/market-report.md` with realized spreads and
+  per-family margin guidance from the headless collector.
+
 ### Changed — interface
 
 - Redesigned every screen around a shared palette and flat colored buttons. The flip board is now a

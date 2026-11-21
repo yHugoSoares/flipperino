@@ -63,7 +63,7 @@ public final class LocalNbtParser {
             return null;
         }
         boolean pet = extra.contains("petInfo");
-        String category = LocalCategories.classify(itemId, pet);
+        String category = LocalCategories.classify(itemId, pet, itemName);
         if (category == null) {
             return null;
         }

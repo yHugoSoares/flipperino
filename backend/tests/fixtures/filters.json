@@ -5,7 +5,7 @@
   "maxPrice": 50000000,
   "purse": 75000000,
   "limit": 100,
-  "categories": ["PET", "DUNGEON_WEAPON", "DUNGEON_ARMOR"],
+  "categories": ["PET", "DUNGEON_WEAPON", "ACCESSORY"],
   "blacklist": ["NECRON_HANDLE"],
   "whitelist": []
 }

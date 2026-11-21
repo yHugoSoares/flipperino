@@ -20,7 +20,7 @@ from flipperino.models import (
     ValuationRow,
 )
 from flipperino.normalizer.categories import Category
-from flipperino.normalizer.features import ItemFeatures, compute_feature_hash
+from flipperino.normalizer.features import NORMALIZER_VERSION, ItemFeatures, compute_feature_hash
 
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 SCHEMAS = Path(__file__).resolve().parents[2] / "shared" / "schemas"
@@ -86,7 +86,7 @@ async def _seed(database_url: str) -> None:
                     category=features.category.value,
                     tier=features.tier,
                     feature_hash=feature_hash,
-                    normalizer_version="1",
+                    normalizer_version=NORMALIZER_VERSION,
                     features=features.model_dump(mode="json"),
                     normalized_at=NOW,
                 )

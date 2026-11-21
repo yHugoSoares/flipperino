@@ -20,6 +20,7 @@ from flipperino.models import (
     SnapshotRunRow,
     ValuationRow,
 )
+from flipperino.normalizer.features import NORMALIZER_VERSION
 
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 
@@ -67,7 +68,7 @@ async def _seed_auction(
                 category="DUNGEON_WEAPON",
                 tier="MYTHIC",
                 feature_hash="9f2c4a7d1e5b8c30",
-                normalizer_version="1",
+                normalizer_version=NORMALIZER_VERSION,
                 features={"item_id": "HYPERION"},
                 normalized_at=last_seen_at,
             )

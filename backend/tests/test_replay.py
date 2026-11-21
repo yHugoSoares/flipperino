@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from flipperino.models import AuctionRow, Base, ItemFeatureRow, SaleRow
 from flipperino.normalizer.categories import Category
-from flipperino.normalizer.features import ItemFeatures, compute_feature_hash
+from flipperino.normalizer.features import NORMALIZER_VERSION, ItemFeatures, compute_feature_hash
 from flipperino.valuation.replay import ReplayService, summarize
 from flipperino.valuation.repository import SqlValuationRepository
 from flipperino.valuation.service import ValuationService
@@ -75,7 +75,7 @@ async def _seed(
                 category=features.category.value,
                 tier=features.tier,
                 feature_hash=compute_feature_hash(features),
-                normalizer_version="1",
+                normalizer_version=NORMALIZER_VERSION,
                 features=features.model_dump(mode="json"),
                 normalized_at=sold_at,
             )

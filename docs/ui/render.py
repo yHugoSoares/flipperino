@@ -89,31 +89,31 @@ def header(draw, x, y, w, title, subtitle):
 
 DEALS = [
     ("[Lvl 151] Rose Dragon", "402.5M", "+54.5M", "13%", "med", "2h 14m", True),
-    ("Shadow Assassin Boots", "299.9K", "+43.0K", "14%", "high", "41m", False),
-    ("Speed Wither Helmet", "2.07M", "+549.5K", "26%", "med", "18m", True),
-    ("Necron's Leggings", "13.5M", "+2.10M", "15%", "med", "3h 05m", False),
-    ("[Lvl 100] Giraffe", "28.5M", "+4.20M", "14%", "high", "5h 12m", False),
-    ("Wise Sniper Helmet", "247.9K", "+88.1K", "35%", "med", "27m", False),
-    ("Shadow Assassin Helmet", "990.0K", "+121.4K", "12%", "high", "1h 02m", False),
-    ("Magma Cube EPIC", "1.00M", "+312.0K", "31%", "low", "4h 40m", False),
-    ("Wither Skeleton EPIC", "2.98M", "+401.5K", "13%", "med", "2h 28m", True),
-    ("Tyrannosaurus LEGENDARY", "18.2M", "+2.65M", "14%", "med", "6h 10m", False),
-    ("Mithril Golem MYTHIC", "44.0M", "+6.10M", "13%", "high", "1h 55m", False),
-    ("Adaptive Chestplate 5*", "5.50M", "+940.0K", "17%", "med", "52m", False),
-    ("Spirit Sceptre", "8.90M", "+1.25M", "14%", "med", "3h 31m", False),
-    ("Giant's Sword", "22.4M", "+3.15M", "14%", "low", "7h 05m", False),
-    ("Juju Shortbow", "16.8M", "+2.42M", "14%", "high", "1h 18m", False),
-    ("Precursor Eye", "31.5M", "+4.05M", "12%", "med", "2h 47m", False),
-    ("Warden Helmet", "19.9M", "+2.31M", "11%", "med", "4h 22m", False),
-    ("Axe of the Shredded", "9.30M", "+1.12M", "12%", "low", "8h 14m", False),
-    ("Shadow Fury", "11.2M", "+1.48M", "13%", "med", "2h 02m", False),
-    ("Livid Dagger", "6.40M", "+820.0K", "13%", "high", "36m", False),
-    ("Flower of Truth", "4.10M", "+510.0K", "12%", "med", "1h 44m", False),
-    ("Necromancer's Brooch", "2.30M", "+388.0K", "17%", "med", "5h 30m", True),
-    ("Soul Weaver", "7.70M", "+905.0K", "12%", "low", "9h 12m", False),
-    ("Ragnarock Axe", "14.0M", "+1.75M", "12%", "med", "3h 58m", False),
-    ("Dark Claymore", "38.0M", "+5.20M", "14%", "high", "1h 31m", False),
-    ("Terminator", "420.0M", "+48.0M", "11%", "med", "4h 06m", False),
+    ("Fleet Titanium Drill", "24.0M", "+3.10M", "13%", "med", "3h 05m", False),
+    ("Accretion Talisman", "8.20M", "+1.15M", "14%", "high", "41m", False),
+    ("Jaded Helmet of Divan", "18.9M", "+2.40M", "13%", "med", "18m", True),
+    ("Wolf Talisman", "4.70M", "+480.0K", "10%", "high", "2h 28m", False),
+    ("Pickonimbus 2000", "32.0K", "+9.0K", "28%", "high", "5h 12m", False),
+    ("Glossy Mineral Boots", "5.10M", "+720.0K", "14%", "med", "27m", False),
+    ("Catacombs Expert Ring", "14.2M", "+1.80M", "13%", "med", "1h 02m", False),
+    ("Treecapitator Axe", "8.60M", "+1.10M", "13%", "med", "4h 40m", False),
+    ("Lucky Rod of the Sea", "12.4M", "+1.60M", "13%", "high", "2h 28m", True),
+    ("Mastiff Chestplate", "2.10M", "+310.0K", "15%", "med", "6h 10m", False),
+    ("Shadow Fury", "11.2M", "+1.48M", "13%", "med", "1h 55m", False),
+    ("Shark Scale Helmet", "3.40M", "+430.0K", "13%", "med", "52m", False),
+    ("[Lvl 100] Giraffe", "28.5M", "+4.20M", "14%", "high", "3h 31m", False),
+    ("Pitchin' Magma Rod", "6.20M", "+820.0K", "13%", "med", "7h 05m", False),
+    ("Mineral Talisman", "1.40M", "+210.0K", "15%", "med", "1h 18m", False),
+    ("Gemstone Gauntlet", "21.8M", "+2.60M", "12%", "high", "2h 47m", False),
+    ("Speedster Chestplate", "1.20M", "+180.0K", "15%", "med", "4h 22m", False),
+    ("Prime Huntaxe", "6.90M", "+900.0K", "13%", "low", "8h 14m", False),
+    ("Terminator", "420.0M", "+48.0M", "11%", "med", "2h 02m", False),
+    ("Juju Shortbow", "16.8M", "+2.42M", "14%", "high", "36m", False),
+    ("Dark Claymore", "38.0M", "+5.20M", "14%", "high", "1h 44m", False),
+    ("[Lvl 100] Scatha", "419.0M", "+22.0M", "5%", "low", "5h 30m", False),
+    ("Titanium Gauntlet", "9.80M", "+1.10M", "11%", "med", "9h 12m", False),
+    ("Glacite Leggings", "850.0K", "+120.0K", "14%", "high", "3h 58m", False),
+    ("Dwarven Metal Talisman", "2.40M", "+330.0K", "14%", "med", "1h 31m", False),
 ]
 
 
@@ -221,16 +221,16 @@ def deal_detail():
     panel(draw, px, py, pw, ph)
     draw.rectangle([px + 1, py + 1, right - 2, py + 40], fill=C["header"])
     draw.rectangle([px + 1, py + 39, right - 2, py + 40], fill=C["border"])
-    text(draw, (px + 14, py + 8), "Speed Wither Helmet", "gold")
-    text(draw, (px + 14, py + 21), "WITHER_HELMET  |  LEGENDARY  |  DUNGEON_ARMOR", "faint", FS)
+    text(draw, (px + 14, py + 8), "Jaded Helmet of Divan", "gold")
+    text(draw, (px + 14, py + 21), "DIVAN_HELMET  |  LEGENDARY  |  MINING_ARMOR", "faint", FS)
     pill(draw, right - 60, py + 14, "MED", "orange", "orange_dark")
 
     card_y = py + 50
     card_w = (pw - 28 - 12) // 3
     for i, (label, value, color) in enumerate((
-            ("BUY", "2.07M", "text"),
-            ("RESALE", "2.67M", "blue"),
-            ("PROFIT", "+549.5K", "green"))):
+            ("BUY", "18.9M", "text"),
+            ("RESALE", "21.4M", "blue"),
+            ("PROFIT", "+2.40M", "green"))):
         x = px + 14 + i * (card_w + 6)
         draw.rectangle([x, card_y, x + card_w, card_y + 30], fill=C["alt"], outline=C["border"])
         text(draw, (x + 6, card_y + 4), label, "faint", FS)
@@ -239,9 +239,9 @@ def deal_detail():
 
     body_y = py + 92
     for label, value, color in (
-            ("Resale range", "2.42M  /  2.67M  /  2.91M", "text"),
-            ("Fees", "53.4K listing + 26.7K tax = 80.1K", "orange"),
-            ("Comparables", "14 sold in 168h (weighted)", "text"),
+            ("Resale range", "19.4M  /  21.4M  /  23.2M", "text"),
+            ("Fees", "428K listing + 214K tax = 642K", "orange"),
+            ("Comparables", "9 sold in 168h (weighted)", "text"),
             ("Expected hold", "36h", "text")):
         text(draw, (px + 14, body_y), label, "faint", FS)
         text(draw, (px + 118, body_y), value, color, FS)
@@ -254,13 +254,13 @@ def deal_detail():
     body_y += 15
 
     bullets = [
-        "Active depth: 4; next-cheapest identical BIN: 2.70M coins",
-        "5 exact-variant sold BIN sales in the last 168h",
-        "Family active listings: 5",
-        "Recency-weighted sold range: 2.42M / 2.67M / 2.91M coins",
-        "Resale estimate: 2.67M coins, after a 1% undercut",
-        "Fees: 53.4K listing + 26.7K collection = 80.1K",
-        "Net profit: 549.5K coins",
+        "Active depth: 4; next-cheapest identical BIN: 21.6M coins",
+        "6 exact-variant sold BIN sales in the last 168h",
+        "Family active listings: 41",
+        "Recency-weighted sold range: 19.4M / 21.4M / 23.2M coins",
+        "Resale estimate: 21.4M coins, after a 1% undercut",
+        "Fees: 428K listing + 214K collection = 642K",
+        "Net profit: 2.40M coins",
         "Risk flags: WEAK_COMPARABLES",
     ]
     for line in bullets:
@@ -273,12 +273,12 @@ def deal_detail():
     body_y += 9
     text(draw, (px + 14, body_y), "PLAN", "gold", FS)
     body_y += 14
-    text(draw, (px + 14, body_y), "Buy at 2.07M, relist near 2.67M (26% margin).", "text", FS)
+    text(draw, (px + 14, body_y), "Buy at 18.9M, relist near 21.4M (13% margin).", "text", FS)
     body_y += 13
     text(draw, (px + 14, body_y), "Expected hold ~36h. You confirm every purchase in game.", "muted", FS)
     body_y += 18
-    pill(draw, px + 14, body_y, "SINGLE_COMPETITOR", "orange", "orange_dark")
-    pill(draw, px + 150, body_y, "LOW_LIQUIDITY", "orange", "orange_dark")
+    pill(draw, px + 14, body_y, "THIN_COMPETITORS", "orange", "orange_dark")
+    pill(draw, px + 160, body_y, "PRICE_SPIKE", "orange", "orange_dark")
 
     labels = ["Back", "Watch", "Log buy", "Reload", "Open"]
     styles = [("btn", "text", "faint"), ("btn_gold", "gold", "gold"), ("btn_blue", "blue", "blue"),

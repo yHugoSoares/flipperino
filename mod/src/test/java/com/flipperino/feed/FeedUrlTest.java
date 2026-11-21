@@ -22,7 +22,7 @@ class FeedUrlTest {
         FlipperinoConfig config = FlipperinoConfig.defaults();
         config.maxPrice = 10_000_000L;
         config.purse = 5_000_000L;
-        config.categories = List.of("PET", "DUNGEON_ARMOR");
+        config.categories = List.of("PET", "ACCESSORY");
         config.blacklist = List.of("HYPERION");
         config.whitelist = List.of("GOLDEN_DRAGON");
 
@@ -32,7 +32,7 @@ class FeedUrlTest {
                 "ws://127.0.0.1:8000/ws/opportunities"
                         + "?min_profit=500000&min_margin=0.1&min_confidence=med"
                         + "&max_price=10000000&purse=5000000"
-                        + "&categories=PET%2CDUNGEON_ARMOR&blacklist=HYPERION"
+                        + "&categories=PET%2CACCESSORY&blacklist=HYPERION"
                         + "&whitelist=GOLDEN_DRAGON&limit=100",
                 url);
     }

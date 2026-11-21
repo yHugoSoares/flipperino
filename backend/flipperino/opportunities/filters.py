@@ -24,7 +24,7 @@ class OpportunityFilters(BaseModel):
     min_confidence: Confidence = Confidence.MED
     max_price: int | None = Field(default=None, ge=0)
     purse: int | None = Field(default=None, ge=0)
-    categories: list[Category] = Field(default_factory=list, max_length=3)
+    categories: list[Category] = Field(default_factory=list, max_length=12)
     blacklist: list[ItemId] = Field(default_factory=list, max_length=128)
     whitelist: list[ItemId] = Field(default_factory=list, max_length=128)
     limit: int = Field(default=100, ge=1, le=500)

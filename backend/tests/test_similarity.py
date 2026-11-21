@@ -109,6 +109,6 @@ def test_pet_level_and_held_item_affect_similarity() -> None:
 
 def test_cross_category_is_not_comparable() -> None:
     weapon = _features()
-    armor = weapon.model_copy(update={"category": Category.DUNGEON_ARMOR})
+    armor = weapon.model_copy(update={"category": Category.MINING_ARMOR})
 
     assert similarity(weapon, armor) is None

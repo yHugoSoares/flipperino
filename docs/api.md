@@ -19,7 +19,7 @@ REST and WebSocket endpoints share the same query parameters:
 | `min_confidence` | `low`, `med`, `high` | Minimum confidence; default `med` |
 | `max_price` | integer coins | Maximum buy price |
 | `purse` | integer coins | Hard purse cap; combined with `max_price` by taking the lower |
-| `categories` | comma list | `PET`, `DUNGEON_WEAPON`, `DUNGEON_ARMOR` |
+| `categories` | comma list | `PET`, `DUNGEON_WEAPON`, `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, `ACCESSORY` |
 | `blacklist` | comma list | Item ids to exclude |
 | `whitelist` | comma list | If present, only these item ids |
 | `limit` | 1–500 | Maximum results |

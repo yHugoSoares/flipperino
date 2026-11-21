@@ -38,17 +38,12 @@ def test_normalizes_pet_with_level_and_held_item() -> None:
     assert features.pet.candy_used == 0
 
 
-def test_normalizes_gemmed_dungeon_armor() -> None:
+def test_dungeon_armor_is_no_longer_supported() -> None:
     sample = load_sample("armor")
     features = normalize_item(sample.decoded, tier=sample.tier, fallback_name=sample.item_name)
 
-    assert features.category is Category.DUNGEON_ARMOR
+    assert features.category is Category.UNKNOWN
     assert features.item_id == "SPEED_WITHER_BOOTS"
-    assert features.stars == 5
-    assert features.recombobulated is True
-    assert features.gems
-    assert features.unlocked_gem_slots
-    assert all(gem.quality for gem in features.gems)
 
 
 def test_unknown_item_is_marked_unknown() -> None:

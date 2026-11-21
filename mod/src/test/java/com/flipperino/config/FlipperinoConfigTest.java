@@ -19,6 +19,14 @@ class FlipperinoConfigTest {
     }
 
     @Test
+    void dropsRetiredCategories() {
+        FlipperinoConfig config = new FlipperinoConfig();
+        config.categories = List.of("DUNGEON_ARMOR", "accessory", "DRILL");
+
+        assertEquals(List.of("ACCESSORY", "DRILL"), config.normalize().categories);
+    }
+
+    @Test
     void chatDetailNormalizesToKnownStyles() {
         FlipperinoConfig config = new FlipperinoConfig();
 

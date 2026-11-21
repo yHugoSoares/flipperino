@@ -52,7 +52,12 @@ public final class ConfigScreen extends Screen {
     private FlatButton hud;
     private FlatButton pet;
     private FlatButton weapon;
-    private FlatButton armor;
+    private FlatButton drill;
+    private FlatButton mining;
+    private FlatButton forageTool;
+    private FlatButton forageArmor;
+    private FlatButton fishing;
+    private FlatButton accessory;
 
     private String error;
 
@@ -156,11 +161,19 @@ public final class ConfigScreen extends Screen {
                 int y = fieldY(2);
                 int gap = 6;
                 int width = (contentWidth() - gap * 2) / 3;
-                pet = category(contentX(), y, width, "PET", "Pet");
+                pet = category(contentX(), y, width, "PET", "Pets");
                 weapon = category(contentX() + width + gap, y, width,
-                        "DUNGEON_WEAPON", "Weapon");
-                armor = category(contentX() + (width + gap) * 2, y, width,
-                        "DUNGEON_ARMOR", "Armor");
+                        "DUNGEON_WEAPON", "Dungeon");
+                drill = category(contentX() + (width + gap) * 2, y, width,
+                        "DRILL", "Drills");
+                mining = category(contentX(), y + 22, width, "MINING_ARMOR", "Mining");
+                forageTool = category(contentX() + width + gap, y + 22, width,
+                        "FORAGING_TOOL", "Foraging");
+                forageArmor = category(contentX() + (width + gap) * 2, y + 22, width,
+                        "FORAGING_ARMOR", "For. Armor");
+                fishing = category(contentX(), y + 44, width, "FISHING", "Fishing");
+                accessory = category(contentX() + width + gap, y + 44, width,
+                        "ACCESSORY", "Accessories");
             }
             case ALERTS -> {
                 chatDetail = addRenderableWidget(new FlatButton(
