@@ -36,6 +36,15 @@ public final class OpportunityStore {
         version++;
     }
 
+    public synchronized Opportunity find(String auctionId) {
+        for (Opportunity opportunity : byId.values()) {
+            if (opportunity.auctionId().equals(auctionId)) {
+                return opportunity;
+            }
+        }
+        return null;
+    }
+
     public synchronized List<Opportunity> all() {
         return List.copyOf(byId.values());
     }

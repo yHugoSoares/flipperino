@@ -29,6 +29,16 @@ All notable changes to this project are documented here. The format follows
   so liquid items with no identical competitor are not ignored. Wide variants such as Hyperion are
   excluded, gaps above 4x are rejected, and a 1% relist undercut is applied.
 
+### Changed — interface
+
+- Redesigned every screen around a shared palette and flat colored buttons. The flip board is now a
+  menu with a left rail (Flips, Watched, Journal, Settings, Help), confidence bars, zebra rows and
+  a per-row watch toggle.
+- Settings is sectioned into General, Filters, Alerts and Display instead of one long form.
+- Chat alerts are a three-line card with a gold `»` prefix and clickable `[Open] [Why] [Watch]`.
+  Added `/flipperino why <auctionId>` to open the valuation breakdown from chat.
+- Added rendered previews in `docs/ui.md` and `docs/ui/render.py`.
+
 ### Fixed — market data integrity
 
 - Collector no longer crashes on an auction that reappears after being marked expired; it updates

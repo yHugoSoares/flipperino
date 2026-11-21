@@ -7,17 +7,15 @@ import com.flipperino.util.Coins;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Journal list with realized-profit statistics. Open with F10. */
+/** Journal list with realized-profit statistics. Open from the menu or /flipperino journal. */
 public final class JournalScreen extends Screen {
     private static final int ROW_HEIGHT = 20;
-    private static final int ROW_TOP = 94;
+    private static final int ROW_TOP = 108;
 
     private enum Filter {
         ALL,
@@ -44,20 +42,20 @@ public final class JournalScreen extends Screen {
         super.init();
         int contentWidth = Math.min(this.width - 20, 640);
         int left = (this.width - contentWidth) / 2;
-        addRenderableWidget(Button.builder(filterLabel(), button -> {
+        addRenderableWidget(new FlatButton(
+                left, 44, 130, 18, filterLabel(),
+                this.font, Theme.BTN_BLUE, Theme.BLUE, Theme.BLUE, () -> {
                     filter = switch (filter) {
                         case ALL -> Filter.OPEN;
                         case OPEN -> Filter.SOLD;
                         case SOLD -> Filter.ALL;
                     };
-                    button.setMessage(filterLabel());
+                    rebuildWidgets();
                     rebuildView();
-                })
-                .bounds(left, 56, 130, 18)
-                .build());
-        addRenderableWidget(Button.builder(Component.literal("Close"), button -> close())
-                .bounds(left + contentWidth - 60, 56, 60, 18)
-                .build());
+                }));
+        addRenderableWidget(new FlatButton(
+                left + contentWidth - 70, 44, 70, 18, Component.literal("Close"),
+                this.font, Theme.BTN_RED, Theme.RED, Theme.RED, this::close));
         rebuildView();
     }
 
@@ -79,15 +77,21 @@ public final class JournalScreen extends Screen {
         int contentWidth = Math.min(this.width - 20, 640);
         int left = (this.width - contentWidth) / 2;
         int right = left + contentWidth;
-        int labelColor = 0xFFAAAAAA;
+        int labelColor = Theme.FAINT;
         JournalStats.Stats stats = JournalStats.compute(journal.all());
 
-        extractor.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
+        Theme.dim(extractor, this.width, this.height);
+        Theme.panel(extractor, left - 8, 4, contentWidth + 16, this.height - 8);
+        extractor.fill(left - 7, 5, right + 7, 30, Theme.HEADER);
+        extractor.fill(left - 7, 29, right + 7, 30, Theme.GOLD);
+        extractor.text(this.font, Component.literal("JOURNAL"), left, 10, Theme.GOLD);
+        extractor.text(this.font, Component.literal("realized results and estimate error"),
+                left + 62, 10, Theme.FAINT);
         extractor.text(this.font, Component.literal(
                         "Open " + stats.openCount()
                                 + " | invested " + Coins.compact(stats.openInvested())
                                 + " | estimated " + signed(stats.openEstimatedProfit())),
-                left, 27, 0xFFDDDDDD);
+                left, 70, Theme.MUTED);
         extractor.text(this.font, Component.literal(
                         "Sold " + stats.soldCount()
                                 + " | realized " + signed(stats.realizedProfit())
@@ -95,7 +99,7 @@ public final class JournalScreen extends Screen {
                                 + " | win " + Math.round(stats.winRate() * 100) + "%"
                                 + " | hold " + String.format(java.util.Locale.ROOT, "%.1fh", stats.averageHoldHours())
                                 + " | MAE " + Coins.compact(Math.round(stats.meanAbsoluteEstimateError()))),
-                left, 40, 0xFFDDDDDD);
+                left, 84, Theme.MUTED);
 
         boolean compact = contentWidth < 560;
         int holdX = right - 44;
@@ -108,16 +112,16 @@ public final class JournalScreen extends Screen {
         int nameX = left + 4;
         int nameWidth = statusX - nameX - 4;
 
-        extractor.text(this.font, Component.literal("Item"), nameX, 80, labelColor);
-        extractor.text(this.font, Component.literal("State"), statusX, 80, labelColor);
-        extractor.text(this.font, Component.literal("Buy"), buyX, 80, labelColor);
+        extractor.text(this.font, Component.literal("ITEM"), nameX, 98, labelColor);
+        extractor.text(this.font, Component.literal("STATE"), statusX, 98, labelColor);
+        extractor.text(this.font, Component.literal("BUY"), buyX, 98, labelColor);
         if (!compact) {
-            extractor.text(this.font, Component.literal("Est"), estX, 80, labelColor);
-            extractor.text(this.font, Component.literal("Sold"), soldX, 80, labelColor);
-            extractor.text(this.font, Component.literal("Realized"), realizedX, 80, labelColor);
-            extractor.text(this.font, Component.literal("Error"), errorX, 80, labelColor);
+            extractor.text(this.font, Component.literal("EST"), estX, 98, labelColor);
+            extractor.text(this.font, Component.literal("SOLD"), soldX, 98, labelColor);
+            extractor.text(this.font, Component.literal("REALIZED"), realizedX, 98, labelColor);
+            extractor.text(this.font, Component.literal("ERROR"), errorX, 98, labelColor);
         }
-        extractor.text(this.font, Component.literal("Hold"), holdX, 80, labelColor);
+        extractor.text(this.font, Component.literal("HOLD"), holdX, 98, labelColor);
 
         int rowCount = Math.max(1, (this.height - ROW_TOP - 24) / ROW_HEIGHT);
         if (view.isEmpty()) {
@@ -125,8 +129,8 @@ public final class JournalScreen extends Screen {
                     this.font,
                     Component.literal("No journal entries. Log a purchase from an explanation panel."),
                     this.width / 2,
-                    ROW_TOP + 16,
-                    0xFFAAAAAA);
+                    ROW_TOP + 30,
+                    Theme.MUTED);
         }
 
         for (int slot = 0; slot < rowCount; slot++) {
@@ -137,32 +141,32 @@ public final class JournalScreen extends Screen {
             JournalEntry entry = view.get(index);
             int y = ROW_TOP + slot * ROW_HEIGHT;
             boolean hovered = mouseX >= left && mouseX <= right && mouseY >= y && mouseY < y + ROW_HEIGHT;
-            if (hovered) {
-                extractor.fill(left, y, right, y + ROW_HEIGHT - 1, 0x30FFFFFF);
-            }
+            int base = index % 2 == 0 ? Theme.ROW_A : Theme.ROW_B;
+            extractor.fill(left, y, right, y + ROW_HEIGHT - 1,
+                    hovered ? Theme.lighten(base, 0.09f) : base);
 
             long realized = entry.isSold() ? entry.realizedProfit() : 0;
             long error = entry.isSold() ? entry.estimateError() : 0;
             extractor.text(this.font, Component.literal(truncate(entry.itemName, nameWidth)),
-                    nameX, y + 6, 0xFFFFFFFF);
+                    nameX, y + 5, Theme.TEXT);
             extractor.text(this.font, Component.literal(entry.isSold() ? "SOLD" : "OPEN"),
-                    statusX, y + 6, entry.isSold() ? 0xFF55FF55 : 0xFFFFAA00);
+                    statusX, y + 5, entry.isSold() ? Theme.GREEN : Theme.ORANGE);
             extractor.text(this.font, Component.literal(Coins.compact(entry.buyPrice)),
-                    buyX, y + 6, 0xFFDDDDDD);
+                    buyX, y + 5, Theme.MUTED);
             if (!compact) {
                 extractor.text(this.font, Component.literal(signed(entry.estimatedNetProfit)),
-                        estX, y + 6, 0xFFDDDDDD);
+                        estX, y + 5, Theme.MUTED);
                 extractor.text(this.font, Component.literal(entry.isSold()
                                 ? Coins.compact(entry.salePrice) : "-"),
-                        soldX, y + 6, 0xFFDDDDDD);
+                        soldX, y + 5, Theme.MUTED);
                 extractor.text(this.font, Component.literal(entry.isSold() ? signed(realized) : "-"),
-                        realizedX, y + 6, realized >= 0 ? 0xFF55FF55 : 0xFFFF5555);
+                        realizedX, y + 5, Theme.profitColor(realized));
                 extractor.text(this.font, Component.literal(entry.isSold() ? signed(error) : "-"),
-                        errorX, y + 6, error >= 0 ? 0xFF55FF55 : 0xFFFF5555);
+                        errorX, y + 5, Theme.profitColor(error));
             }
             extractor.text(this.font, Component.literal(entry.isSold()
                             ? String.format(java.util.Locale.ROOT, "%.1fh", entry.holdHours()) : "-"),
-                    holdX, y + 6, 0xFFDDDDDD);
+                    holdX, y + 5, Theme.MUTED);
         }
     }
 
@@ -234,7 +238,7 @@ public final class JournalScreen extends Screen {
             case ALL -> "All";
             case OPEN -> "Open";
             case SOLD -> "Sold";
-        }).withStyle(ChatFormatting.GRAY);
+        });
     }
 
     private static String signed(long value) {

@@ -8,8 +8,10 @@ import com.flipperino.journal.JournalManager;
 import com.flipperino.market.FeedControl;
 import com.flipperino.market.LocalMarketFeed;
 import com.flipperino.market.LocalSalesStore;
+import com.flipperino.ui.ChatCards;
 import com.flipperino.ui.ConfigScreen;
 import com.flipperino.ui.ConnectionHud;
+import com.flipperino.ui.ExplanationScreen;
 import com.flipperino.ui.FlipListScreen;
 import com.flipperino.ui.JournalScreen;
 import com.flipperino.ui.MinecraftAlertSink;
@@ -25,6 +27,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -130,6 +133,26 @@ public final class FlipperinoClient implements ClientModInitializer {
                             queueScreen(new JournalScreen(null, journal));
                             return 1;
                         }))
+                        .then(ClientCommands.literal("why")
+                                .then(ClientCommands.argument("auction", StringArgumentType.word())
+                                        .executes(context -> {
+                                            String id = StringArgumentType.getString(context, "auction");
+                                            var opportunity = store.find(id);
+                                            if (opportunity == null) {
+                                                context.getSource().sendError(ChatCards.line(
+                                                        "auction not in the current list",
+                                                        ChatFormatting.RED));
+                                                return 0;
+                                            }
+                                            queueScreen(new ExplanationScreen(
+                                                    null,
+                                                    opportunity,
+                                                    feed,
+                                                    watchlist,
+                                                    journal,
+                                                    feed::isActive));
+                                            return 1;
+                                        })))
                         .then(ClientCommands.literal("open")
                                 .then(ClientCommands.argument("auction", StringArgumentType.word())
                                         .executes(context -> {
@@ -154,17 +177,19 @@ public final class FlipperinoClient implements ClientModInitializer {
                         }))
                         .then(ClientCommands.literal("scan").executes(context -> {
                             feed.refreshNow();
-                            context.getSource().sendFeedback(Component.literal(
-                                    "[Flipperino] full scan requested"));
+                            context.getSource().sendFeedback(
+                                    ChatCards.line("full scan requested", ChatFormatting.GREEN));
                             return 1;
                         }))
                         .then(ClientCommands.literal("dnd").executes(context -> {
                             FlipperinoConfig config = configs.get();
                             config.doNotDisturb = !config.doNotDisturb;
                             configs.save();
-                            context.getSource().sendFeedback(Component.literal(
-                                    "[Flipperino] do not disturb "
-                                            + (config.doNotDisturb ? "ON" : "OFF")));
+                            context.getSource().sendFeedback(ChatCards.line(
+                                    "do not disturb " + (config.doNotDisturb ? "ON" : "OFF"),
+                                    config.doNotDisturb
+                                            ? ChatFormatting.RED
+                                            : ChatFormatting.GREEN));
                             return 1;
                         }))
                         .then(ClientCommands.literal("watch")
@@ -174,8 +199,9 @@ public final class FlipperinoClient implements ClientModInitializer {
                                             if (!watchlist.contains(id)) {
                                                 watchlist.toggle(id);
                                             }
-                                            context.getSource().sendFeedback(Component.literal(
-                                                    "[Flipperino] watching " + id));
+                                            context.getSource().sendFeedback(
+                                                    ChatCards.line("watching " + id,
+                                                            ChatFormatting.GOLD));
                                             return 1;
                                         })))
                         .then(ClientCommands.literal("unwatch")
@@ -185,8 +211,9 @@ public final class FlipperinoClient implements ClientModInitializer {
                                             if (watchlist.contains(id)) {
                                                 watchlist.toggle(id);
                                             }
-                                            context.getSource().sendFeedback(Component.literal(
-                                                    "[Flipperino] no longer watching " + id));
+                                            context.getSource().sendFeedback(
+                                                    ChatCards.line("stopped watching " + id,
+                                                            ChatFormatting.GRAY));
                                             return 1;
                                         })))
                         .then(ClientCommands.literal("help").executes(context -> {
@@ -221,27 +248,41 @@ public final class FlipperinoClient implements ClientModInitializer {
             FabricClientCommandSource source,
             LocalMarketFeed feed,
             OpportunityStore store) {
-        source.sendFeedback(Component.literal(
-                "[Flipperino] " + feed.status().label()
-                        + " | " + store.size() + " opportunities"
-                        + " | " + feed.activeCount() + " active BINs"
-                        + " | " + feed.salesCount() + " local sales"
-                        + " | " + (feed.lastScan() == null ? "not scanned" : "scan " + feed.lastScan())));
+        source.sendFeedback(ChatCards.prefix()
+                .append(Component.literal("scanner ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(feed.status().label())
+                        .withStyle(feed.status() == com.flipperino.feed.FeedStatus.CONNECTED
+                                ? ChatFormatting.GREEN
+                                : ChatFormatting.YELLOW)));
+        source.sendFeedback(ChatCards.prefix()
+                .append(Component.literal(store.size() + " deals").withStyle(ChatFormatting.WHITE))
+                .append(Component.literal("  ·  " + feed.activeCount() + " active BINs")
+                        .withStyle(ChatFormatting.GRAY))
+                .append(Component.literal("  ·  " + feed.salesCount() + " local sales")
+                        .withStyle(ChatFormatting.GRAY)));
+        if (feed.lastScan() != null) {
+            source.sendFeedback(ChatCards.line("last scan " + feed.lastScan(),
+                    ChatFormatting.DARK_GRAY));
+        }
         if (feed.lastError() != null) {
-            source.sendFeedback(Component.literal("[Flipperino] last error: " + feed.lastError()));
+            source.sendFeedback(ChatCards.line("last error: " + feed.lastError(),
+                    ChatFormatting.RED));
         }
     }
 
     private static void help(FabricClientCommandSource source) {
-        source.sendFeedback(Component.literal("[Flipperino] commands:"));
-        source.sendFeedback(Component.literal("/flipperino list - open the flip list"));
-        source.sendFeedback(Component.literal("/flipperino settings - open filters and scanner settings"));
-        source.sendFeedback(Component.literal("/flipperino journal - open the trade journal"));
-        source.sendFeedback(Component.literal("/flipperino status - feed/scanner status"));
-        source.sendFeedback(Component.literal("/flipperino scan - force a full market scan"));
-        source.sendFeedback(Component.literal("/flipperino open <auctionId> - open an active auction"));
-        source.sendFeedback(Component.literal("/flipperino watch <auctionId> / unwatch <auctionId>"));
-        source.sendFeedback(Component.literal("/flipperino dnd - toggle do not disturb"));
-        source.sendFeedback(Component.literal("/flipperino help - this list"));
+        source.sendFeedback(ChatCards.prefix()
+                .append(Component.literal("COMMANDS").withStyle(
+                        ChatFormatting.GOLD, ChatFormatting.BOLD)));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino", "open the flip menu"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino list", "open the flip menu"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino settings", "scanner and filters"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino journal", "trade journal"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino why <id>", "valuation breakdown"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino open <id>", "open an active auction"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino watch <id>", "toggle watchlist"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino status", "scanner status"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino scan", "force a full scan"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino dnd", "toggle do not disturb"));
     }
 }

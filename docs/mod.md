@@ -112,12 +112,18 @@ request quota, not data freshness. The mod does not use or ship an API key.
 
 ## Screens
 
-- **Flip list:** sort by profit, margin, confidence, or ending; watchlist filter; scan; settings;
-  click a row for the explanation.
-- **Explanation:** buy price, next-cheapest resale, fees, net profit, active listing depth,
-  confidence, warnings, and reasoning. Buttons: Back, Watch/Unwatch, Log buy, Reload, Open.
-- **Settings:** filters, purse/cap, alert sound/DND, cooldown/rate, full scan interval, HUD position,
-  category toggles.
+See [`docs/ui.md`](ui.md) for rendered previews of the menu, detail, settings, and chat card.
+
+- **Menu shell:** a left rail switches between Flips, Watched, Journal, Settings, and Help. Screens
+  share one dark panel palette, flat colored buttons, and pill-style status/confidence chips.
+- **Flip list:** confidence bars, zebra rows, right-aligned buy/profit/margin, countdown, and a
+  per-row star. Sort by profit, margin, confidence, or ending; filter to the watchlist; rescan.
+- **Explanation:** buy/resale/profit cards first, then fees, comparables, hold time, `WHY THIS FLIP`
+  reasoning, a `PLAN`, warning pills, and Back/Watch/Log buy/Reload/Open.
+- **Settings:** sectioned into General, Filters, Alerts, and Display, with Save/Cancel/Reset pinned
+  to the bottom.
+- **Chat:** alerts are a three-line card with clickable `[Open] [Why] [Watch]`; `/flipperino help`
+  and `/flipperino status` use the same prefix and colors.
 - **Journal:** open/sold entries, realized profit after fees, ROI, win rate, hold time, estimate
   error.
 - **HUD:** top-left connection/scanner status.
