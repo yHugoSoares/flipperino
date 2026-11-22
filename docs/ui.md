@@ -105,11 +105,14 @@ Four cycling controls, persisted on change:
 
 ## Settings
 
+![Settings — General](ui/settings-general.png)
+
 ![Settings — Alerts](ui/settings-alerts.png)
 
 ![Settings — Display](ui/settings-display.png)
 
-- **General:** full scan interval, max price, min profit, purse, backend URL.
+- **General:** full scan interval, max price, min profit, purse, backend URL, and automatic
+  journal tracking.
 - **Filters:** min confidence, min margin, eight category toggles.
 - **Alerts:** cooldown, alerts/minute, toast seconds, chat style (Detailed/Normal/Simplified),
   Toast/Chat/Sound/DND channels, master switch.
@@ -130,7 +133,10 @@ Jaded Helmet of Divan   SOLD   18.9M  +2.40M   21.4M   +1.86M    +540K  30.0h
 [Lvl 151] Rose Dragon   OPEN   402.5M +54.5M   -       -         -      -
 ```
 
-- Manual purchase logging from the detail panel; manual sale logging by clicking an entry.
+- **Automatic tracking:** purchases and sales are mirrored from Hypixel chat
+  (`You purchased …`, `You sold …`, `Your auction of … sold …`). Toggle it with
+  **Settings → General → Auto journal**. It reads chat only; it never buys, sells, or clicks.
+- Manual logging still works from the detail panel, and clicking an entry lets you edit a sale.
 - Estimated vs realized profit, estimate error, hold time, per-category summary.
 - **Export CSV** writes `config/flipperino-journal.csv`.
 

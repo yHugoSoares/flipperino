@@ -229,10 +229,59 @@ def main_screen(colorblind=False, filename="flip-list.png"):
     image.save(OUT / filename)
 
 
+def settings_general():
+    image, draw = canvas()
+    tabs(draw, 3)
+    pw, ph = 620, 430
+    px = (1280 - pw) // 2
+    py = 36
+    right = px + pw
+    sidebar = 110
+    cx = px + sidebar + 14
+    cw = pw - sidebar - 28
+    col = (cw - 16) // 2
+    panel(draw, px, py, pw, ph)
+    draw.rectangle([px + 1, py + 1, right - 2, py + 26], fill=C["header"])
+    draw.rectangle([px + 1, py + 25, right - 2, py + 26], fill=C["gold"])
+    text(draw, (px + 10, py + 7), "SETTINGS", "gold")
+    text(draw, (px + 82, py + 8), "apply on save", "faint", FS)
+    draw.rectangle([px + 1, py + 26, px + sidebar, py + ph - 2], fill=C["alt"])
+    draw.rectangle([px + sidebar - 1, py + 26, px + sidebar, py + ph - 2], fill=C["border"])
+    for i, (name, on) in enumerate((("General", True), ("Filters", False),
+                                     ("Alerts", False), ("Display", False))):
+        button(draw, px + 8, py + 34 + i * 22, sidebar - 16, 18, name,
+               "btn_active" if on else "btn", "text" if on else "muted",
+               "gold" if on else "faint")
+        if on:
+            draw.rectangle([px + 8, py + 34 + i * 22 + 18, px + sidebar - 9,
+                            py + 34 + i * 22 + 19], fill=C["gold"])
+
+    def field(x, y, label, value, w=col):
+        text(draw, (x + 2, y - 14), label, "faint", FS)
+        draw.rectangle([x, y, x + w, y + 18], fill=C["header"], outline=C["border"])
+        text(draw, (x + 5, y + 3), value, "text", FS)
+
+    field(cx, py + 42, "Full scan (seconds)", "60")
+    field(cx + col + 16, py + 42, "Max price", "100000000")
+    field(cx, py + 80, "Min profit", "500000")
+    field(cx + col + 16, py + 80, "Purse (0 = no cap)", "0")
+    field(cx, py + 118, "Backend URL", "ws://127.0.0.1:8000/ws/opportunities", cw)
+    text(draw, (cx + 2, py + 142), "Auto journal", "faint", FS)
+    button(draw, cx, py + 156, col, 18, "Auto journal ON", "btn_green", "green", "green")
+
+    bw = 104
+    bx = cx + (cw - (bw * 3 + 12)) // 2
+    for i, (name, bg, fg, accent) in enumerate((("Save", "btn_green", "green", "green"),
+                                                 ("Cancel", "btn", "muted", "faint"),
+                                                 ("Reset", "btn_red", "red", "red"))):
+        button(draw, bx + (bw + 6) * i, py + ph - 26, bw, 18, name, bg, fg, accent)
+    image.save(OUT / "settings-general.png")
+
+
 def settings_alerts():
     image, draw = canvas()
     tabs(draw, 3)
-    pw, ph = 620, 620
+    pw, ph = 620, 430
     px = (1280 - pw) // 2
     py = 36
     right = px + pw
@@ -285,7 +334,7 @@ def settings_alerts():
 def settings_display():
     image, draw = canvas()
     tabs(draw, 3)
-    pw, ph = 620, 620
+    pw, ph = 620, 430
     px = (1280 - pw) // 2
     py = 36
     right = px + pw
@@ -338,6 +387,7 @@ def journal():
     draw.rectangle([px + 1, py + 1, right - 2, py + 26], fill=C["header"])
     draw.rectangle([px + 1, py + 25, right - 2, py + 26], fill=C["gold"])
     text(draw, (px + 10, py + 7), "JOURNAL", "gold")
+    pill(draw, right - 70, py + 7, "AUTO ON", "green", "green_dark")
     text(draw, (px + 10, py + 32), "Open 3 · invested 21.0M · estimated +4.90M", "muted", FS)
     text(draw, (px + 10, py + 44),
          "Sold 12 · realized +18.6M · ROI 22% · win 75% · hold 31.2h · MAE 480.0K",
@@ -539,6 +589,7 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     main_screen(False, "flip-list.png")
     main_screen(True, "flip-list-colorblind.png")
+    settings_general()
     settings_alerts()
     settings_display()
     journal()

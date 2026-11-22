@@ -159,6 +159,7 @@
   "flipperino.settings.alerts_enabled": "Alerts",
   "flipperino.settings.alerts_per_minute": "Alerts / minute",
   "flipperino.settings.apply": "apply on save",
+  "flipperino.settings.auto_journal": "Auto journal",
   "flipperino.settings.backend_url": "Backend URL",
   "flipperino.settings.categories": "CATEGORIES",
   "flipperino.settings.channels": "CHANNELS",

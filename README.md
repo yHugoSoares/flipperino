@@ -128,6 +128,7 @@ Main settings are editable with `/flipperino settings`, or in `config/flipperino
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, `ACCESSORY`; empty means all |
 | `blacklist` / `whitelist` | Item ids |
 | `alertsEnabled` / `alertSound` / `doNotDisturb` | Alert behavior |
+| `autoJournal` | Mirror purchase/sale chat into the journal (default `true`) |
 | `alertCooldownSeconds` / `maxAlertsPerMinute` | Alert rate limits |
 | `scanIntervalSeconds` | Full market scan cadence (default 60) |
 | `fastPollSeconds` | Page-0 poll cadence (default 5, minimum 3) |

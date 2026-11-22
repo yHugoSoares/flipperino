@@ -37,6 +37,7 @@ public final class FlipperinoConfig {
 
     public boolean alertsEnabled = true;
     public boolean chatAlerts = true;
+    public boolean autoJournal = true;
     public boolean toastEnabled = true;
     public boolean alertSound = true;
     public int toastSeconds = 12;
@@ -73,6 +74,7 @@ public final class FlipperinoConfig {
         copy.whitelist = new ArrayList<>(whitelist == null ? List.of() : whitelist);
         copy.alertsEnabled = alertsEnabled;
         copy.chatAlerts = chatAlerts;
+        copy.autoJournal = autoJournal;
         copy.toastEnabled = toastEnabled;
         copy.toastSeconds = toastSeconds;
         copy.chatDetail = chatDetail;

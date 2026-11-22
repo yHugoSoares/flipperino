@@ -5,6 +5,7 @@ import com.flipperino.config.ConfigManager;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalManager;
+import com.flipperino.journal.JournalTracker;
 import com.flipperino.market.FeedControl;
 import com.flipperino.market.LocalMarketFeed;
 import com.flipperino.market.LocalSalesStore;
@@ -24,6 +25,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -87,6 +89,13 @@ public final class FlipperinoClient implements ClientModInitializer {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(MOD_ID, "feed_status"),
                 new ConnectionHud(feed::status, feed::lastScan, configs::get, toasts));
+
+        JournalTracker tracker = new JournalTracker(configs::get, store, journal);
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                tracker.onGameMessage(message.getString());
+            }
+        });
 
         UiContext ui = new UiContext(configs, store, watchlist, journal, feed);
         registerCommands(ui);

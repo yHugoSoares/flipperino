@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,6 +63,64 @@ public final class JournalManager {
         version++;
         save();
         return true;
+    }
+
+    /** Logs a purchase seen in chat that does not match a known opportunity. */
+    public synchronized boolean logExternalPurchase(
+            String itemName, long buyPrice, Instant now) {
+        if (itemName == null || itemName.isBlank() || buyPrice <= 0) {
+            return false;
+        }
+        String normalized = TradeChatParser.normalizeItemName(itemName);
+        for (JournalEntry entry : entries) {
+            if (!entry.isSold()
+                    && entry.buyPrice == buyPrice
+                    && TradeChatParser.normalizeItemName(entry.itemName).equals(normalized)) {
+                return false;
+            }
+        }
+        JournalEntry entry = new JournalEntry();
+        entry.auctionId = "chat-" + UUID.randomUUID().toString().replace("-", "");
+        entry.itemId = "UNKNOWN";
+        entry.itemName = itemName.trim();
+        entry.tier = "UNKNOWN";
+        entry.category = "UNKNOWN";
+        entry.featureHash = "";
+        entry.buyPrice = buyPrice;
+        entry.estimatedResale = 0L;
+        entry.estimatedNetProfit = 0L;
+        entry.confidence = "low";
+        entry.riskFlags = new ArrayList<>();
+        entry.boughtAt = now.toString();
+        entries.add(entry);
+        version++;
+        save();
+        return true;
+    }
+
+    /** Newest open entry matching an item name, used to match a chat sale. */
+    public synchronized JournalEntry findOpenByItem(String itemName) {
+        String normalized = TradeChatParser.normalizeItemName(itemName);
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        JournalEntry best = null;
+        for (JournalEntry entry : entries) {
+            if (entry.isSold()) {
+                continue;
+            }
+            String candidate = TradeChatParser.normalizeItemName(entry.itemName);
+            if (candidate.equals(normalized)
+                    || candidate.contains(normalized)
+                    || normalized.contains(candidate)) {
+                if (best == null || entry.boughtInstant() != null
+                        && (best.boughtInstant() == null
+                        || entry.boughtInstant().isAfter(best.boughtInstant()))) {
+                    best = entry;
+                }
+            }
+        }
+        return best;
     }
 
     public synchronized boolean markSold(String id, long salePrice, Instant now) {

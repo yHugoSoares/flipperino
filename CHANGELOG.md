@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — automatic journal
+
+- Journal now mirrors Hypixel purchase and sale chat automatically (`autoJournal`, default on).
+  It parses `You purchased …`, `You sold …`, `Your auction of … sold …`, and auction wins, matches
+  them to the current opportunity list when possible, and otherwise records a bare entry.
+  It only reads chat: no buying, selling, clicking, or container interaction.
+- Added a Settings → General toggle for automatic journal tracking.
+- Fixed the flip-board filter bar overlapping the detail action buttons and compacted the settings
+  panel height.
+
 ### Fixed — UI feedback
 
 - Screen backgrounds now draw **before** the widget pass. Previously the panel painted over every

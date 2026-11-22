@@ -45,6 +45,7 @@ public final class ConfigScreen extends Screen {
     private FlatButton confidence;
     private FlatButton chatMode;
     private FlatButton alerts;
+    private FlatButton autoJournal;
     private FlatButton toast;
     private FlatButton chat;
     private FlatButton sound;
@@ -86,7 +87,7 @@ public final class ConfigScreen extends Screen {
     }
 
     private int panelHeight() {
-        return this.height - panelY() - 8;
+        return Math.min(this.height - panelY() - 8, 430);
     }
 
     private int contentX() {
@@ -177,6 +178,9 @@ public final class ConfigScreen extends Screen {
                 Long.toString(draft.purse), 18);
         backendUrl = textBox(contentX(), fieldY(2), contentWidth(),
                 draft.serverUrl, 200);
+        autoJournal = toggle(contentX(), fieldY(3), columnWidth(),
+                () -> draft.autoJournal, value -> draft.autoJournal = value,
+                "flipperino.settings.auto_journal");
     }
 
     private void buildFilters() {
@@ -302,6 +306,7 @@ public final class ConfigScreen extends Screen {
                 label(extractor, 0, 1, "flipperino.settings.min_profit");
                 label(extractor, 1, 1, "flipperino.settings.purse");
                 label(extractor, 0, 2, "flipperino.settings.backend_url");
+                label(extractor, 0, 3, "flipperino.settings.auto_journal");
             }
             case FILTERS -> {
                 label(extractor, 0, 0, "flipperino.settings.min_confidence");

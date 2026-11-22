@@ -131,7 +131,8 @@ public final class FlipListScreen extends Screen {
                 widget -> this.addRenderableWidget(widget));
 
         int gap = 4;
-        int buttonWidth = (panelWidth() - 24 - gap * 3) / 4;
+        int filterWidth = Math.max(140, listWidth() - 24);
+        int buttonWidth = (filterWidth - gap * 3) / 4;
         int y = filterY();
         profitFilter = addRenderableWidget(new FlatButton(
                 panelX() + 12, y, buttonWidth, 18, profitLabel(),
@@ -391,7 +392,8 @@ public final class FlipListScreen extends Screen {
     }
 
     private void drawFilterLabels(GuiGraphicsExtractor extractor) {
-        extractor.fill(panelX() + 1, filterY() - 3, panelRight() - 1, filterY() - 2,
+        extractor.fill(panelX() + 1, filterY() - 3,
+                panelX() + listWidth() - 1, filterY() - 2,
                 Theme.withAlpha(Theme.BORDER, 110));
     }
 
