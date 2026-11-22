@@ -31,6 +31,10 @@ public final class Theme {
     public static final int BLUE_DARK = 0xFF12263F;
     public static final int PURPLE = 0xFFBC8CFF;
     public static final int PURPLE_DARK = 0xFF241A38;
+    public static final int MAGENTA = 0xFFFF6FB5;
+    public static final int MAGENTA_DARK = 0xFF3A1526;
+    public static final int CYAN = 0xFF4DD8FF;
+    public static final int CYAN_DARK = 0xFF0F2E3A;
 
     public static final int BTN = 0xFF1B2431;
     public static final int BTN_BLUE = 0xFF1D3B5C;
@@ -38,7 +42,17 @@ public final class Theme {
     public static final int BTN_RED = 0xFF4A1F27;
     public static final int BTN_GOLD = 0xFF4A3A14;
 
+    private static volatile boolean colorblind;
+
     private Theme() {
+    }
+
+    public static void setColorblind(boolean enabled) {
+        colorblind = enabled;
+    }
+
+    public static boolean colorblind() {
+        return colorblind;
     }
 
     public static void border(
@@ -96,6 +110,13 @@ public final class Theme {
     }
 
     public static int confidenceColor(String confidence) {
+        if (colorblind) {
+            return switch (confidence) {
+                case "high" -> CYAN;
+                case "med" -> GOLD;
+                default -> MAGENTA;
+            };
+        }
         return switch (confidence) {
             case "high" -> GREEN;
             case "med" -> ORANGE;
@@ -104,6 +125,13 @@ public final class Theme {
     }
 
     public static int confidenceBackground(String confidence) {
+        if (colorblind) {
+            return switch (confidence) {
+                case "high" -> CYAN_DARK;
+                case "med" -> BTN_GOLD;
+                default -> MAGENTA_DARK;
+            };
+        }
         return switch (confidence) {
             case "high" -> GREEN_DARK;
             case "med" -> ORANGE_DARK;

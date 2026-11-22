@@ -14,17 +14,23 @@ import net.minecraft.sounds.SoundEvents;
 /** Minecraft-facing alert output. Must be called on the client thread. */
 public final class MinecraftAlertSink implements AlertSink {
     private final Supplier<FlipperinoConfig> config;
+    private final ToastManager toasts;
 
-    public MinecraftAlertSink(Supplier<FlipperinoConfig> config) {
+    public MinecraftAlertSink(Supplier<FlipperinoConfig> config, ToastManager toasts) {
         this.config = config;
+        this.toasts = toasts;
     }
 
     @Override
     public void chatAlert(Opportunity opportunity, String text) {
-        Minecraft client = Minecraft.getInstance();
-        String detail = config.get().chatDetail;
-        for (Component line : ChatCards.alert(opportunity, Instant.now(), detail)) {
-            client.gui.hud.getChat().addClientSystemMessage(line);
+        FlipperinoConfig settings = config.get();
+        AlertViewModel view = AlertViewModel.from(opportunity, Instant.now());
+        if (settings.chatAlerts) {
+            Minecraft.getInstance().gui.hud.getChat()
+                    .addClientSystemMessage(ChatCards.alert(view));
+        }
+        if (settings.toastEnabled) {
+            toasts.push(view, settings.toastSeconds);
         }
     }
 

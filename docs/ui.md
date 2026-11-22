@@ -1,93 +1,149 @@
-# UI previews
+# UI
 
-Rendered from the same palette and layout constants as the mod
-(`ui/Theme.java`, `ui/FlipListScreen.java`, `ui/ExplanationScreen.java`,
-`ui/ConfigScreen.java`, `ui/ChatCards.java`). Regenerate with:
+Flipperino is display-only. Every action is a button or a chat component the player clicks; there
+is no auto-buy, auto-click, auto-claim, auto-relist, simulated input, or container interaction.
 
-```bash
-python3 docs/ui/render.py
+All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
+`python3 docs/ui/render.py` from the same palette and layout constants as the mod.
+
+## HUD: status + toasts
+
+![HUD toasts](ui/hud.png)
+
+```
+                                                        ■ connected · 12s
+                                    ┌──────────────────────────────┐
+                                    │ [Lvl 151] Rose Dragon    MED │
+                                    │ buy 402.5M  → 466.0M         │
+                                    │ +54.5M 13%              12s  │
+                                    ├──────────────────────────────┤
+                                    │ Accretion Talisman      HIGH │
+                                    │ buy 8.20M  → 9.60M           │
+                                    │ +1.15M 14%               2m  │
+                                    └──────────────────────────────┘
 ```
 
-## Menu shell
+- Top-right, newest first, **max 3** stacked.
+- Each toast: item, buy, resale estimate, net profit, confidence, data age.
+- **Click a toast to dismiss it**; it also expires after `toastSeconds` (default 12 s).
+- Position, scale (75–150%), and colorblind palette live in **Settings → Display**.
+- Frame cost is recorded every frame and shown in **Status → HUD frame cost**.
+
+## Chat alert
+
+![Chat alert](ui/chat.png)
+
+```
+» Heroic Hyperion  10.0M → 12.0M  +1.64M 16%  HIGH  [View]
+```
+
+- One line. Hovering the line or `[View]` shows the full breakdown: exact buy, resale
+  low/median/high, net profit range, fee split, confidence, data age, time left, plain-language
+  warnings, and “Estimate only. Not guaranteed.”
+- `[View]` runs `/flipperino open <id>`, which checks the local active set before `/viewauction`.
+- Duplicate auctions are suppressed; `AlertPolicy` enforces cooldown and the per-minute cap.
+- Alerts are suppressed while the scanner is not connected and when data is older than 180 s.
+
+## Main screen
 
 ![Flip board](ui/flip-list.png)
 
-A SkyHanni-style left rail holds navigation, so the board is a menu rather than
-a single screen:
+```
++--------------------------------------------------------------------------+
+| Tabs: Flips | Watchlist | Journal | Settings | Status                    |
++-------------------------------------+------------------------------------+
+| ITEM   PRICE  PROFIT MARGIN CONF AGE| Jaded Helmet of Divan              |
+| [Lvl 151] Rose Dragon    ...   OPEN | +2.40M  Margin 13%          MED    |
+| Fleet Titanium Drill     ...   OPEN | Buy 18,900,000                     |
+| Accretion Talisman       ...   OPEN | Resale 19.4M / 21.4M / 23.2M       |
+| ...                                 | Net range +540K to +3.66M          |
+|                                     | Fees 642K · Data 12s ago           |
+|                                     | Comparables 6 sold / 168h          |
+|                                     | Risk flags [THIN_COMPETITORS] ...  |
++-------------------------------------+------------------------------------+
+| Min profit: 500K | Confidence: MED | Cap: none | Category: All         |
++--------------------------------------------------------------------------+
+```
 
-- **Flips** — the full deal board.
-- **Watched** — the same board filtered to the watchlist.
-- **Journal** — logged buys and realized profit.
-- **Settings** — sectioned configuration.
-- **Help** — commands and behavior notes.
+- **Tabs:** Flips, Watchlist, Journal, Settings, Status. `Escape` closes the screen.
+- **Split view** at ≥720×300 logical pixels; below that, a row opens the full reasoning screen.
+- **Sortable columns:** click ITEM / PRICE / PROFIT / MARGIN / CONF / AGE. The choice is stored in
+  `flipperino.json` and restored on launch.
+- **Rows:** confidence bar, item, price, net profit, margin, confidence, data age, and a green
+  **OPEN** button. Clicking elsewhere selects the row for the detail panel.
+- **Keyboard:** Up/Down move the selection, Enter opens the selected auction, Escape closes.
+- **Stale data:** a red/gold banner appears and alerts are paused.
 
-The board itself:
+### Colorblind palette
 
-- Dark panel with a gold rule under the title and a live feed pill.
-- A single confidence bar on the left of every row: green `high`, orange `med`,
-  red `low`.
-- Zebra rows, hover outline, right-aligned `BUY / PROFIT / MARGIN`,
-  `ENDS` countdown, a green **OPEN** button on every row, and a star toggle for
-  the watchlist. Clicking elsewhere on the row opens the full breakdown.
-- Color-coded toolbar: blue sort, gold watch filter, green rescan, red close.
-- Sidebar footer always shows the watchlist and total deal count.
+![Flip board, colorblind](ui/flip-list-colorblind.png)
 
-## Deal detail
+Confidence is always color **and** a label (`HIGH`, `MED`, `LOW`). The colorblind palette maps
+high → cyan, med → gold, low → magenta; profit keeps its `+`/`-` sign.
 
-![Deal detail](ui/deal-detail.png)
+### Detail panel
 
-- Three cards at the top: **Buy**, **Resale**, **Profit**.
-- Compact key/value rows for resale range, fees, comparables, hold time.
-- `WHY THIS FLIP` bullets mirror the valuation explanation exactly.
-- `PLAN` states the buy price, relist price, expected hold, and that every
-  purchase is manual.
-- Warning pills use the same orange as `med` confidence.
-- Bottom actions: Back, Watch, Log buy, Reload, Open.
+Purchase price, resale low/median/high, net profit range after fees, fee split, comparable sales
+summary, data age, time left, and risk flags in plain language. Actions: **View**, **Watch**,
+**Log buy**, **Full** (reasoning).
 
-## Settings menu
+### Filter bar
 
-![Settings — General](ui/settings.png)
+Four cycling controls, persisted on change:
 
-![Settings — Filters](ui/settings-filters.png)
+| Control | Values |
+| --- | --- |
+| Min profit | 0, 100K, 500K, 1M, 5M |
+| Confidence | low, med, high |
+| Cap | none, 10M, 50M, 100M, 500M |
+| Category | All, Accessory, Pet, Drill, Mining, Foraging, Foraging armor, Fishing, Dungeon |
+
+## Settings
 
 ![Settings — Alerts](ui/settings-alerts.png)
 
-- Four sections in the left rail: **General**, **Filters**, **Alerts**,
-  **Display**. Only the active section's controls exist, so the form never
-  becomes a wall of fields.
-- Save, Cancel, and Reset stay pinned at the bottom of every section.
-- Confidence cycles low → med → high on the blue button.
-- **Chat alert style** cycles Simplified → Normal → Detailed; Normal is the default.
-- Green means enabled, slate means disabled, red means reset.
+![Settings — Display](ui/settings-display.png)
 
-## Chat overhaul
+- **General:** full scan interval, max price, min profit, purse, backend URL.
+- **Filters:** min confidence, min margin, eight category toggles.
+- **Alerts:** cooldown, alerts/minute, toast seconds, Toast/Chat/Sound/DND channels, master switch.
+- **Display:** HUD on/off, colorblind palette, HUD scale, drag-to-move preview.
 
-![Chat card](ui/chat.png)
+Settings persist in `config/flipperino.json`; `serverUrl` is now persisted too.
 
-Alerts have three styles, switched in **Settings → Alerts → Chat alert style**:
+## Journal
 
-- **Detailed** — three lines with confidence, countdown, risk flags, and
-  `[Open] [Why] [Watch]`.
-- **Normal** (default) — two lines: profit and `[Open]`, then buy/sell and
-  confidence.
-- **Simplified** — one line: item, profit, `[Open]`.
+![Journal](ui/journal.png)
 
-The detailed card:
+```
+Open 3 · invested 21.0M · estimated +4.90M
+Sold 12 · realized +18.6M · ROI 22% · win 75% · hold 31.2h · MAE 480.0K
+[ACCESSORY +7.10M] [MINING_ARMOR +4.80M] [PET +3.20M] [DRILL +2.10M]
+ITEM                    STATE  BUY    EST      SOLD    REALIZED  ERROR  HOLD
+Jaded Helmet of Divan   SOLD   18.9M  +2.40M   21.4M   +1.86M    +540K  30.0h
+[Lvl 151] Rose Dragon   OPEN   402.5M +54.5M   -       -         -      -
+```
 
-1. `» FLIP` in gold plus the item name.
-2. Buy price, an arrow, the resale anchor, then the post-fee profit and margin.
-3. Confidence, countdown, risk flags, and clickable `[Open] [Why] [Watch]`.
+- Manual purchase logging from the detail panel; manual sale logging by clicking an entry.
+- Estimated vs realized profit, estimate error, hold time, per-category summary.
+- **Export CSV** writes `config/flipperino-journal.csv`.
 
-Every action is a `RunCommand` click event:
+## Status
 
-| Action | Command |
-| --- | --- |
-| `[Open]` | `/flipperino open <auctionId>` |
-| `[Why]` | `/flipperino why <auctionId>` |
-| `[Watch]` | `/flipperino watch <auctionId>` |
+![Status](ui/status.png)
 
-`/flipperino help` and `/flipperino status` use the same gold `»` prefix, muted
-labels, and colored values, so chat output matches the screens.
+Connection state, last update, active BINs, local sales, opportunities, watchlist, journal size,
+scan cadence, backend URL, last error, and HUD frame cost (average / p99). Buttons: Rescan,
+Settings, Help.
+
+## Empty and stale states
+
+![Empty state](ui/empty.png)
+
+- **Empty:** “NO FLIPS YET” plus a hint to change filters or rescan.
+- **Stale / disconnected:** banner in the flip board and Status, alerts paused.
+- **Loading:** comparables show “Loading comparables…”.
+- **Error:** the last scanner error appears in Status; comparables show the error inline.
 
 ## Palette
 
@@ -104,10 +160,10 @@ labels, and colored values, so chat output matches the screens.
 | Orange | `#FFA23A` | Warnings, medium confidence |
 | Red | `#FF5C6C` | Loss, errors, close, low confidence |
 | Blue | `#58A6FF` | Resale, navigation, sort, log buy |
+| Cyan / Gold / Magenta | `#4DD8FF` / `#FFC857` / `#FF6FB5` | Colorblind high / med / low |
 
-## Notes
+## Regenerate
 
-- These are layout mockups, not screenshots. The in-game font is Minecraft's
-  pixel font; the mockups use a monospace font for comparable character widths.
-- Every screen keeps all actions on visible buttons or clickable chat text. No
-  keybind is required, and the mod never auto-buys or automates gameplay.
+```bash
+python3 docs/ui/render.py
+```

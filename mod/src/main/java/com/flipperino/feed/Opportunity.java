@@ -56,6 +56,25 @@ public record Opportunity(
         }
     }
 
+    public Instant updatedAtInstant() {
+        return parseInstant(updatedAt);
+    }
+
+    private static Instant parseInstant(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return OffsetDateTime.parse(value).toInstant();
+        } catch (DateTimeParseException first) {
+            try {
+                return Instant.parse(value);
+            } catch (DateTimeParseException second) {
+                return null;
+            }
+        }
+    }
+
     public record ItemInfo(
             String itemId,
             String name,

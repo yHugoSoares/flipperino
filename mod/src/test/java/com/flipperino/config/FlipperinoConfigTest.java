@@ -13,7 +13,6 @@ class FlipperinoConfigTest {
 
         assertEquals(FlipperinoConfig.DEFAULT_SERVER_URL, config.serverUrl);
         assertEquals("med", config.minConfidence);
-        assertEquals("normal", config.chatDetail);
         assertTrue(config.categories.isEmpty());
         assertTrue(config.alertsEnabled);
     }
@@ -24,20 +23,6 @@ class FlipperinoConfigTest {
         config.categories = List.of("DUNGEON_ARMOR", "accessory", "DRILL");
 
         assertEquals(List.of("ACCESSORY", "DRILL"), config.normalize().categories);
-    }
-
-    @Test
-    void chatDetailNormalizesToKnownStyles() {
-        FlipperinoConfig config = new FlipperinoConfig();
-
-        config.chatDetail = "SIMPLIFIED";
-        assertEquals("simplified", config.normalize().chatDetail);
-
-        config.chatDetail = "detailed";
-        assertEquals("detailed", config.normalize().chatDetail);
-
-        config.chatDetail = "verbose";
-        assertEquals("normal", config.normalize().chatDetail);
     }
 
     @Test
@@ -60,6 +45,28 @@ class FlipperinoConfigTest {
         assertEquals(List.of("HYPERION"), config.blacklist);
         assertEquals(0, config.alertCooldownSeconds);
         assertEquals(1, config.maxAlertsPerMinute);
+    }
+
+    @Test
+    void uiSettingsSurviveCopyAndNormalize() {
+        FlipperinoConfig config = new FlipperinoConfig();
+        config.chatAlerts = false;
+        config.toastEnabled = false;
+        config.toastSeconds = 200;
+        config.hudScale = 10;
+        config.colorblind = true;
+        config.sort = "bogus";
+        config.serverUrl = "ws://example.test/ws";
+
+        FlipperinoConfig copy = config.copy();
+        copy.normalize();
+
+        assertTrue(!copy.chatAlerts && !copy.toastEnabled);
+        assertEquals(60, copy.toastSeconds);
+        assertEquals(75, copy.hudScale);
+        assertTrue(copy.colorblind);
+        assertEquals("profit", copy.sort);
+        assertEquals("ws://example.test/ws", copy.serverUrl);
     }
 
     @Test

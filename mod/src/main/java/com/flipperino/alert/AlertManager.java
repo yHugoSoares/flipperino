@@ -3,6 +3,7 @@ package com.flipperino.alert;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
+import com.flipperino.util.Timestamps;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -15,7 +16,11 @@ public final class AlertManager {
     private final AlertPolicy policy;
     private final Clock clock;
     private FeedStatus lastStatus = FeedStatus.STOPPED;
+    private FeedStatus status = FeedStatus.STOPPED;
+    private boolean statusKnown;
     private boolean primed;
+    /** Data older than this is not alertable; the UI shows the stale banner instead. */
+    private static final long MAX_DATA_AGE_SECONDS = 180L;
 
     public AlertManager(Supplier<FlipperinoConfig> config, AlertSink sink) {
         this(config, sink, new AlertPolicy(), Clock.systemUTC());
@@ -37,6 +42,12 @@ public final class AlertManager {
             return;
         }
         lastStatus = status;
+        this.status = status;
+        statusKnown = true;
+        if (status != FeedStatus.CONNECTED) {
+            // Reconnects re-send full snapshots; re-prime so those do not replay as alerts.
+            primed = false;
+        }
         sink.statusChanged(status);
     }
 
@@ -56,11 +67,21 @@ public final class AlertManager {
     }
 
     public void onOpportunity(Opportunity opportunity) {
-        FlipperinoConfig settings = config.get();
-        if (!policy.allow(opportunity, settings, Instant.now(clock))) {
+        Instant now = Instant.now(clock);
+        if (statusKnown && status != FeedStatus.CONNECTED) {
+            // Offline or reconnecting: do not alert on data the player cannot trust.
             return;
         }
-        sink.chatAlert(opportunity, AlertFormatter.format(opportunity, Instant.now(clock)));
+        if (opportunity == null
+                || Timestamps.isStale(
+                        opportunity.updatedAt(), now, MAX_DATA_AGE_SECONDS)) {
+            return;
+        }
+        FlipperinoConfig settings = config.get();
+        if (!policy.allow(opportunity, settings, now)) {
+            return;
+        }
+        sink.chatAlert(opportunity, AlertFormatter.format(opportunity, now));
         if (settings.alertSound) {
             sink.playPing();
         }

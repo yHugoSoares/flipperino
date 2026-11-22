@@ -49,7 +49,6 @@ it on Save.
   "alertsEnabled": true,
   "alertSound": true,
   "doNotDisturb": false,
-  "chatDetail": "normal",
   "alertCooldownSeconds": 15,
   "maxAlertsPerMinute": 6,
   "scanIntervalSeconds": 60,
@@ -71,7 +70,6 @@ it on Save.
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, `ACCESSORY`; empty means all |
 | `blacklist` / `whitelist` | Item ids; whitelist is exclusive when non-empty |
 | `alertsEnabled` / `alertSound` / `doNotDisturb` | Chat alert behavior |
-| `chatDetail` | `detailed`, `normal`, or `simplified` alert cards |
 | `alertCooldownSeconds` / `maxAlertsPerMinute` | Alert spacing and rate cap |
 | `scanIntervalSeconds` | Full market scan cadence (default 60) |
 | `fastPollSeconds` | Page-0 poll cadence (default 5, min 3) |
@@ -114,23 +112,27 @@ request quota, not data freshness. The mod does not use or ship an API key.
 
 ## Screens
 
-See [`docs/ui.md`](ui.md) for rendered previews of the menu, detail, settings, and chat card.
+See [`docs/ui.md`](ui.md) for rendered previews of every screen.
 
-- **Menu shell:** a left rail switches between Flips, Watched, Journal, Settings, and Help. Screens
-  share one dark panel palette, flat colored buttons, and pill-style status/confidence chips.
-- **Flip list:** confidence bars, zebra rows, right-aligned buy/profit/margin, countdown, a green
-  OPEN button per row, and a per-row star. Sort by profit, margin, confidence, or ending; filter to
-  the watchlist; rescan.
+- **Menu shell:** five top tabs (Flips, Watchlist, Journal, Settings, Status) share one dark panel
+  palette, flat colored buttons, and pill-style status/confidence chips.
+- **Flip board:** split list/detail on wide GUIs, sortable ITEM/PRICE/PROFIT/MARGIN/CONF/AGE
+  columns with the sort persisted, a green OPEN button per row, data-age column, and a bottom
+  filter bar (min profit, confidence, cap, category). Narrow GUIs open the full reasoning screen
+  instead of splitting.
 - **Explanation:** buy/resale/profit cards first, then fees, comparables, hold time, `WHY THIS FLIP`
   reasoning, a `PLAN`, warning pills, and Back/Watch/Log buy/Reload/Open.
 - **Settings:** sectioned into General, Filters, Alerts, and Display, with Save/Cancel/Reset pinned
   to the bottom.
-- **Chat:** alerts come in `detailed` (three lines, `[Open] [Why] [Watch]`), `normal` (two lines,
-  `[Open]`), or `simplified` (one line, `[Open]`). Switch in Settings → Alerts. `/flipperino help`
-  and `/flipperino status` use the same prefix and colors.
+- **Chat:** alerts are one line (item, price, estimate, profit, confidence, `[View]`) with the
+  full breakdown on hover. `/flipperino help` and `/flipperino status` use the same prefix and
+  colors.
 - **Journal:** open/sold entries, realized profit after fees, ROI, win rate, hold time, estimate
-  error.
-- **HUD:** top-left connection/scanner status.
+  error, per-category summary, and CSV export.
+- **HUD:** top-right status pill plus up to three dismissible toasts with item, price, resale,
+  profit, confidence, and data age. Position, scale, and colorblind palette are configurable.
+- **Status:** connection, freshness, counts, scan cadence, backend URL, last error, and measured
+  HUD frame cost.
 
 ## Alerts
 

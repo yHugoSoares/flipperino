@@ -15,6 +15,8 @@ import com.flipperino.ui.ExplanationScreen;
 import com.flipperino.ui.FlipListScreen;
 import com.flipperino.ui.JournalScreen;
 import com.flipperino.ui.MinecraftAlertSink;
+import com.flipperino.ui.ToastManager;
+import com.flipperino.ui.UiContext;
 import com.flipperino.ui.WatchlistManager;
 import com.flipperino.util.AuctionIds;
 import java.util.concurrent.Executor;
@@ -58,7 +60,8 @@ public final class FlipperinoClient implements ClientModInitializer {
 
         ConfigManager configs = ConfigManager.defaultConfig();
         Executor clientThread = task -> Minecraft.getInstance().execute(task);
-        MinecraftAlertSink sink = new MinecraftAlertSink(configs::get);
+        ToastManager toasts = new ToastManager();
+        MinecraftAlertSink sink = new MinecraftAlertSink(configs::get, toasts);
         AlertManager alerts = new AlertManager(configs::get, sink);
         OpportunityStore store = new OpportunityStore();
         LocalSalesStore salesStore = new LocalSalesStore(
@@ -83,9 +86,10 @@ public final class FlipperinoClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(MOD_ID, "feed_status"),
-                new ConnectionHud(feed::status, configs::get));
+                new ConnectionHud(feed::status, feed::lastScan, configs::get, toasts));
 
-        registerCommands(configs, store, watchlist, journal, feed);
+        UiContext ui = new UiContext(configs, store, watchlist, journal, feed);
+        registerCommands(ui);
 
         // A client command executes while the chat screen is still open. Opening a screen directly
         // there is overwritten when chat closes; wait one tick for client.screen to clear.
@@ -110,28 +114,28 @@ public final class FlipperinoClient implements ClientModInitializer {
                 config.fastPollSeconds);
     }
 
-    private void registerCommands(
-            ConfigManager configs,
-            OpportunityStore store,
-            WatchlistManager watchlist,
-            JournalManager journal,
-            LocalMarketFeed feed) {
+    private void registerCommands(UiContext ui) {
+        ConfigManager configs = ui.configs();
+        OpportunityStore store = ui.store();
+        WatchlistManager watchlist = ui.watchlist();
+        JournalManager journal = ui.journal();
+        LocalMarketFeed feed = ui.feed();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
                 dispatcher.register(ClientCommands.literal("flipperino")
                         .executes(context -> {
-                            openList(context.getSource(), configs, store, watchlist, journal, feed);
+                            queueScreen(new FlipListScreen(ui, false));
                             return 1;
                         })
                         .then(ClientCommands.literal("list").executes(context -> {
-                            openList(context.getSource(), configs, store, watchlist, journal, feed);
+                            queueScreen(new FlipListScreen(ui, false));
                             return 1;
                         }))
                         .then(ClientCommands.literal("settings").executes(context -> {
-                            queueScreen(new ConfigScreen(null, configs, feed));
+                            queueScreen(new ConfigScreen(ui));
                             return 1;
                         }))
                         .then(ClientCommands.literal("journal").executes(context -> {
-                            queueScreen(new JournalScreen(null, journal));
+                            queueScreen(new JournalScreen(ui));
                             return 1;
                         }))
                         .then(ClientCommands.literal("why")
@@ -146,12 +150,7 @@ public final class FlipperinoClient implements ClientModInitializer {
                                                 return 0;
                                             }
                                             queueScreen(new ExplanationScreen(
-                                                    null,
-                                                    opportunity,
-                                                    feed,
-                                                    watchlist,
-                                                    journal,
-                                                    feed::isActive));
+                                                    null, ui, opportunity));
                                             return 1;
                                         })))
                         .then(ClientCommands.literal("open")
@@ -236,24 +235,6 @@ public final class FlipperinoClient implements ClientModInitializer {
                             help(context.getSource());
                             return 1;
                         }))));
-    }
-
-    private static void openList(
-            FabricClientCommandSource source,
-            ConfigManager configs,
-            OpportunityStore store,
-            WatchlistManager watchlist,
-            JournalManager journal,
-            LocalMarketFeed feed) {
-        queueScreen(new FlipListScreen(
-                null,
-                store,
-                configs,
-                watchlist,
-                journal,
-                feed,
-                feed::status,
-                feed));
     }
 
     private static void queueScreen(Screen screen) {

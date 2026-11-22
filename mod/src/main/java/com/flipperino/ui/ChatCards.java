@@ -1,12 +1,7 @@
 package com.flipperino.ui;
 
 import com.flipperino.feed.FeedStatus;
-import com.flipperino.feed.Opportunity;
-import com.flipperino.util.AuctionIds;
 import com.flipperino.util.Coins;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -15,7 +10,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-/** Chat card formatting: every message is compact, colored and clickable. */
+/** One-line chat alert with the full breakdown on hover. */
 public final class ChatCards {
     private static final ChatFormatting GOLD = ChatFormatting.GOLD;
     private static final ChatFormatting GRAY = ChatFormatting.GRAY;
@@ -37,89 +32,40 @@ public final class ChatCards {
         return prefix().append(Component.literal(text).withStyle(color));
     }
 
-    public static List<Component> alert(Opportunity opportunity, Instant now, String detail) {
-        String mode = detail == null ? "normal" : detail.toLowerCase(Locale.ROOT);
-        String name = opportunity.item().name();
-        if (name == null || name.isBlank()) {
-            name = opportunity.item().itemId();
-        }
-        if (name.length() > 52) {
-            name = name.substring(0, 49) + "...";
-        }
+    /** One line: item, price, estimate, profit, confidence, [View]. Hover shows the breakdown. */
+    public static Component alert(AlertViewModel view) {
+        ChatFormatting profitColor = view.profitMedian() >= 0 ? GREEN : RED;
+        ChatFormatting confidenceColor = confidenceColor(view.confidence());
 
-        long profit = opportunity.netProfit();
-        ChatFormatting profitColor = profit >= 0 ? GREEN : RED;
-        String percent = String.format(Locale.ROOT, "%.0f%%", opportunity.margin() * 100.0);
-        String auctionId = opportunity.auctionId();
-        boolean clickable = AuctionIds.isValid(auctionId);
-        MutableComponent open = action("[Open]", GREEN,
-                clickable ? "/flipperino open " + auctionId : null,
-                "Open the auction. You still buy manually.");
-        List<Component> lines = new ArrayList<>(3);
+        Component item = Component.literal(view.itemName()).withStyle(WHITE);
+        Component buy = Component.literal(Coins.compact(view.buyPrice())).withStyle(GRAY);
+        Component estimate = Component.literal(Coins.compact(view.resaleMedian()))
+                .withStyle(AQUA);
+        Component profit = Component.literal(signed(view.profitMedian()))
+                .withStyle(profitColor, ChatFormatting.BOLD);
+        Component margin = Component.literal(percent(view.margin())).withStyle(profitColor);
+        Component confidence = Component.translatable(view.confidenceKey())
+                .withStyle(confidenceColor, ChatFormatting.BOLD);
+        Component open = Component.translatable("flipperino.chat.view")
+                .withStyle(style -> style
+                        .withColor(GREEN)
+                        .withBold(true)
+                        .withClickEvent(new ClickEvent.RunCommand(
+                                "/flipperino open " + view.auctionId()))
+                        .withHoverEvent(new HoverEvent.ShowText(tooltip(view))));
 
-        if ("simplified".equals(mode)) {
-            lines.add(prefix()
-                    .append(Component.literal(name).withStyle(WHITE))
-                    .append(Component.literal((profit >= 0 ? "  +" : "  -")
-                                    + Coins.compact(Math.abs(profit)))
-                            .withStyle(profitColor, ChatFormatting.BOLD))
-                    .append(Component.literal("  ")).append(open));
-            return lines;
-        }
-
-        MutableComponent header = prefix()
-                .append(Component.literal("FLIP ").withStyle(GOLD, ChatFormatting.BOLD))
-                .append(Component.literal(name).withStyle(WHITE))
-                .append(Component.literal((profit >= 0 ? "  +" : "  -")
-                                + Coins.compact(Math.abs(profit)))
-                        .withStyle(profitColor, ChatFormatting.BOLD))
-                .append(Component.literal(" " + percent).withStyle(profitColor));
-
-        MutableComponent numbers = Component.literal("  buy ").withStyle(DARK)
-                .append(Component.literal(Coins.compact(opportunity.buyPrice())).withStyle(GRAY))
-                .append(Component.literal("  ->  ").withStyle(GOLD))
-                .append(Component.literal("sell ").withStyle(DARK))
-                .append(Component.literal(Coins.compact(opportunity.resale().median()))
-                        .withStyle(AQUA));
-
-        if ("normal".equals(mode)) {
-            header.append(Component.literal("  ")).append(open);
-            lines.add(header);
-            lines.add(numbers
-                    .append(Component.literal("  ·  ").withStyle(DARK))
-                    .append(Component.literal(opportunity.confidence())
-                            .withStyle(confidenceColor(opportunity.confidence())))
-                    .append(Component.literal(" · ends ").withStyle(GRAY))
-                    .append(Component.literal(remaining(opportunity.endsAtInstant(), now))
-                            .withStyle(GRAY)));
-            return lines;
-        }
-
-        MutableComponent actions = Component.literal("  ")
-                .append(open)
-                .append(action("[Why]", AQUA,
-                        clickable ? "/flipperino why " + auctionId : null,
-                        "Open the valuation breakdown."))
-                .append(action("[Watch]", GOLD,
-                        clickable ? "/flipperino watch " + auctionId : null,
-                        "Add or remove this auction from the watchlist."));
-
-        MutableComponent meta = Component.literal("  ").withStyle(DARK)
-                .append(Component.literal(opportunity.confidence())
-                        .withStyle(confidenceColor(opportunity.confidence())))
-                .append(Component.literal(" · ends ").withStyle(GRAY))
-                .append(Component.literal(remaining(opportunity.endsAtInstant(), now))
-                        .withStyle(GRAY));
-        if (!opportunity.riskFlags().isEmpty()) {
-            meta.append(Component.literal(" · " + String.join(", ", opportunity.riskFlags()))
-                    .withStyle(YELLOW));
-        }
-        meta.append(actions);
-
-        lines.add(header);
-        lines.add(numbers);
-        lines.add(meta);
-        return lines;
+        return prefix()
+                .append(Component.translatable(
+                        "flipperino.chat.line",
+                        item,
+                        buy,
+                        estimate,
+                        profit,
+                        margin,
+                        confidence,
+                        open))
+                .withStyle(style -> style.withHoverEvent(
+                        new HoverEvent.ShowText(tooltip(view))));
     }
 
     public static MutableComponent status(FeedStatus status) {
@@ -128,8 +74,9 @@ public final class ChatCards {
             case CONNECTING, RECONNECTING -> YELLOW;
             case DISCONNECTED, STOPPED -> RED;
         };
-        return prefix().append(Component.literal("scanner ").withStyle(GRAY))
-                .append(Component.literal(status.label()).withStyle(color));
+        return prefix().append(Component.translatable("flipperino.status.scanner").withStyle(GRAY))
+                .append(Component.literal(" ")).append(Component.literal(status.label())
+                        .withStyle(color));
     }
 
     public static MutableComponent commandHelp(String command, String description) {
@@ -138,43 +85,130 @@ public final class ChatCards {
                 .append(Component.literal("  " + description).withStyle(GRAY));
     }
 
-    private static MutableComponent action(
-            String label, ChatFormatting color, String command, String tooltip) {
-        Style style = Style.EMPTY
-                .withColor(color)
-                .withBold(true)
-                .withHoverEvent(new HoverEvent.ShowText(
-                        Component.literal(tooltip).withStyle(GRAY)));
-        if (command != null) {
-            style = style.withClickEvent(new ClickEvent.RunCommand(command));
+    private static Component tooltip(AlertViewModel view) {
+        MutableComponent text = Component.empty();
+        addLine(text, Component.literal(view.itemName())
+                .withStyle(WHITE, ChatFormatting.BOLD));
+        addLine(text, Component.translatable("flipperino.chat.hover.buy",
+                exact(view.buyPrice(), GRAY)));
+        addLine(text, Component.translatable("flipperino.chat.hover.resale",
+                Component.translatable("flipperino.chat.hover.resale.value",
+                        exact(view.resaleLow(), AQUA),
+                        exact(view.resaleMedian(), AQUA),
+                        exact(view.resaleHigh(), AQUA))));
+        addLine(text, Component.translatable("flipperino.chat.hover.net",
+                Component.translatable("flipperino.chat.hover.net.value",
+                        signedComponent(view.profitLow(), profitColor(view.profitLow())),
+                        signedComponent(view.profitHigh(), profitColor(view.profitHigh())),
+                        signedComponent(view.profitMedian(),
+                                profitColor(view.profitMedian())))));
+        addLine(text, Component.translatable("flipperino.chat.hover.fees",
+                Component.translatable("flipperino.chat.hover.fees.value",
+                        exact(view.listingFee(), YELLOW),
+                        exact(view.collectionTax(), YELLOW))));
+        addLine(text, Component.translatable("flipperino.chat.hover.confidence",
+                Component.translatable(view.confidenceKey())
+                        .withStyle(confidenceColor(view.confidence()))));
+        addLine(text, Component.translatable("flipperino.chat.hover.data",
+                age(view.dataAgeSeconds())));
+        if (view.endsInSeconds() != null) {
+            addLine(text, Component.translatable("flipperino.chat.hover.ends",
+                    remaining(view.endsInSeconds())));
         }
-        return Component.literal(label).withStyle(style);
+        if (!view.warnings().isEmpty()) {
+            addLine(text, Component.translatable("flipperino.chat.hover.warnings",
+                    warnings(view)));
+        }
+        addLine(text, Component.translatable("flipperino.chat.hover.disclaimer")
+                .withStyle(DARK, ChatFormatting.ITALIC));
+        return text;
+    }
+
+    private static Component warnings(AlertViewModel view) {
+        MutableComponent joined = Component.empty();
+        boolean first = true;
+        for (String code : view.warnings()) {
+            if (!first) {
+                joined.append(Component.literal(", ").withStyle(DARK));
+            }
+            String key = view.warningKey(code);
+            joined.append("flipperino.warning.unknown".equals(key)
+                    ? Component.translatable(key, Component.literal(code))
+                    : Component.translatable(key));
+            first = false;
+        }
+        return joined;
+    }
+
+    private static void addLine(MutableComponent text, Component line) {
+        if (!text.getString().isEmpty()) {
+            text.append(Component.literal("\n"));
+        }
+        text.append(line);
+    }
+
+    private static Component exact(long value, ChatFormatting color) {
+        return Component.translatable("flipperino.unit.coins",
+                Component.literal(String.format(Locale.ROOT, "%,d", value))
+                        .withStyle(color));
+    }
+
+    private static Component signedComponent(long value, ChatFormatting color) {
+        return Component.literal(signed(value)).withStyle(color);
+    }
+
+    private static Component age(long seconds) {
+        if (seconds < 0) {
+            return Component.translatable("flipperino.age.unknown");
+        }
+        if (seconds < 60) {
+            return Component.translatable("flipperino.age.seconds", seconds);
+        }
+        if (seconds < 3_600) {
+            return Component.translatable("flipperino.age.minutes", seconds / 60);
+        }
+        if (seconds < 86_400) {
+            return Component.translatable("flipperino.age.hours", seconds / 3_600);
+        }
+        return Component.translatable("flipperino.age.days", seconds / 86_400);
+    }
+
+    private static Component remaining(long seconds) {
+        if (seconds <= 0) {
+            return Component.translatable("flipperino.duration.ending");
+        }
+        if (seconds < 60) {
+            return Component.translatable("flipperino.duration.under_minute");
+        }
+        long minutes = seconds / 60;
+        if (minutes < 60) {
+            return Component.translatable("flipperino.duration.minutes", minutes);
+        }
+        long hours = minutes / 60;
+        if (hours < 24) {
+            return Component.translatable("flipperino.duration.hours_minutes",
+                    hours, minutes % 60);
+        }
+        return Component.translatable("flipperino.duration.days", hours / 24);
+    }
+
+    private static String signed(long value) {
+        return (value >= 0 ? "+" : "-") + Coins.compact(Math.abs(value));
+    }
+
+    private static String percent(double margin) {
+        return String.format(Locale.ROOT, "%.0f%%", margin * 100.0);
     }
 
     private static ChatFormatting confidenceColor(String confidence) {
         return switch (confidence) {
             case "high" -> GREEN;
-            case "med" -> ChatFormatting.GOLD;
-            default -> RED;
+            case "low" -> RED;
+            default -> YELLOW;
         };
     }
 
-    static String remaining(Instant endsAt, Instant now) {
-        if (endsAt == null) {
-            return "?";
-        }
-        long seconds = java.time.Duration.between(now, endsAt).getSeconds();
-        if (seconds <= 0) {
-            return "ending";
-        }
-        if (seconds < 60) {
-            return "<1m";
-        }
-        long minutes = seconds / 60;
-        if (minutes < 60) {
-            return minutes + "m";
-        }
-        long hours = minutes / 60;
-        return hours < 24 ? hours + "h" : (hours / 24) + "d";
+    private static ChatFormatting profitColor(long profit) {
+        return profit >= 0 ? GREEN : RED;
     }
 }

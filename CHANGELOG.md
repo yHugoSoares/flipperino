@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed — UI overhaul
+
+- Replaced the left-rail menu with five tabs: Flips, Watchlist, Journal, Settings, Status.
+- The flip board now uses a split list/detail layout on wide GUIs, sortable columns persisted in
+  `flipperino.json`, a data-age column, and a bottom filter bar (min profit, confidence, cap,
+  category). Narrow GUIs fall back to the full reasoning screen.
+- Added a top-right HUD status pill and a stack of up to three dismissible toasts with auto-expiry.
+  HUD scale, drag position, and a colorblind palette are configurable.
+- Added a Status tab with connection state, freshness, counts, backend URL, last error, and the
+  measured HUD frame cost.
+- Journal gained a per-category summary and CSV export to `config/flipperino-journal.csv`.
+- All new strings live in `assets/flipperino/lang/en_us.json`; config now persists the backend URL,
+  toast settings, HUD scale, colorblind flag, and sort key.
+- Measured HUD cost: 0.090 ms average / 0.495 ms p99 over 600 frames.
+
 ### Security — hardening audit
 
 - Auction ids are validated at every trust boundary (API pages, ended feed, backend envelopes,
@@ -59,6 +74,18 @@ All notable changes to this project are documented here. The format follows
 - Collector sales now resolve `item_id` from auction features, enabling family-level velocity.
 - Added `backend/scripts/market_report.sql` and `docs/market-report.md` with realized spreads and
   per-family margin guidance from the headless collector.
+
+### Changed — chat alert
+
+- Chat alerts are now one line: item, compact buy price, resale estimate, post-fee profit and
+  margin, a colored confidence label, and `[View]`.
+- The full breakdown moved to the hover tooltip: exact prices, resale range, net profit range,
+  fee split, confidence, data age, time left, plain-language warnings, and a “not guaranteed”
+  disclaimer.
+- All new strings go through `assets/flipperino/lang/en_us.json`.
+- Alerts are suppressed while the scanner is disconnected and when the valuation is older than
+  180 seconds.
+- Removed the unused `chatDetail` setting and its Settings control.
 
 ### Changed — interface
 

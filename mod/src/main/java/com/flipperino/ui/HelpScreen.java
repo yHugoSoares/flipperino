@@ -8,22 +8,24 @@ import net.minecraft.network.chat.Component;
 public final class HelpScreen extends Screen {
     private static final int MAX_PANEL = 520;
     private static final String[][] COMMANDS = {
-            {"/flipperino", "open this menu"},
-            {"/flipperino list", "open the flip board"},
-            {"/flipperino settings", "scanner and filters"},
-            {"/flipperino journal", "trade journal"},
-            {"/flipperino why <id>", "full valuation breakdown"},
-            {"/flipperino open <id>", "open an auction you still buy manually"},
-            {"/flipperino watch <id>", "toggle the watchlist"},
-            {"/flipperino status", "scanner and sales counts"},
-            {"/flipperino scan", "force a full scan"},
-            {"/flipperino dnd", "toggle do not disturb"},
+            {"/flipperino", "flipperino.help.cmd.menu"},
+            {"/flipperino list", "flipperino.help.cmd.list"},
+            {"/flipperino settings", "flipperino.help.cmd.settings"},
+            {"/flipperino journal", "flipperino.help.cmd.journal"},
+            {"/flipperino why <id>", "flipperino.help.cmd.why"},
+            {"/flipperino open <id>", "flipperino.help.cmd.open"},
+            {"/flipperino watch <id>", "flipperino.help.cmd.watch"},
+            {"/flipperino status", "flipperino.help.cmd.status"},
+            {"/flipperino scan", "flipperino.help.cmd.scan"},
+            {"/flipperino dnd", "flipperino.help.cmd.dnd"},
     };
 
     private final Screen parent;
+    private final UiContext context;
 
-    public HelpScreen(Screen parent) {
-        super(Component.literal("Help"));
+    public HelpScreen(UiContext context, Screen parent) {
+        super(Component.translatable("flipperino.screen.help"));
+        this.context = context;
         this.parent = parent;
     }
 
@@ -46,11 +48,12 @@ public final class HelpScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        Theme.setColorblind(context.configs().get().colorblind);
         int width = Math.max(80, Math.min(120, (panelWidth() - 36) / 2));
         addRenderableWidget(new FlatButton(
                 panelX() + (panelWidth() - width) / 2,
                 panelY() + panelHeight() - 26,
-                width, 18, Component.literal("Back"),
+                width, 18, Component.translatable("flipperino.button.back"),
                 this.font, Theme.BTN, Theme.TEXT, Theme.FAINT, this::close));
     }
 
@@ -72,20 +75,20 @@ public final class HelpScreen extends Screen {
 
         extractor.fill(px + 1, py + 1, right - 1, py + 28, Theme.HEADER);
         extractor.fill(px + 1, py + 27, right - 1, py + 28, Theme.GOLD);
-        extractor.text(this.font, Component.literal("HELP"), px + 12, py + 8, Theme.GOLD);
-        extractor.text(this.font, Component.literal("display-only · never auto-buys"),
-                right - 12 - this.font.width("display-only · never auto-buys"), py + 9,
+        extractor.text(this.font, Component.translatable("flipperino.screen.help"), px + 12, py + 8, Theme.GOLD);
+        extractor.text(this.font, Component.translatable("flipperino.help.display_only"),
+                right - 12 - this.font.width(Component.translatable("flipperino.help.display_only")), py + 9,
                 Theme.FAINT);
 
         int y = py + 38;
-        extractor.text(this.font, Component.literal("COMMANDS"), px + 14, y, Theme.FAINT);
+        extractor.text(this.font, Component.translatable("flipperino.help.commands"), px + 14, y, Theme.FAINT);
         y += 14;
         for (String[] command : COMMANDS) {
             if (y > py + ph - 60) {
                 break;
             }
             extractor.text(this.font, Component.literal(command[0]), px + 14, y, Theme.GOLD);
-            extractor.text(this.font, Component.literal(command[1]),
+            extractor.text(this.font, Component.translatable(command[1]),
                     px + 14 + 132, y, Theme.MUTED);
             y += 12;
         }
@@ -93,18 +96,18 @@ public final class HelpScreen extends Screen {
         y += 6;
         extractor.fill(px + 14, y, right - 14, y + 1, Theme.withAlpha(Theme.BORDER, 120));
         y += 9;
-        extractor.text(this.font, Component.literal("TIPS"), px + 14, y, Theme.FAINT);
+        extractor.text(this.font, Component.translatable("flipperino.help.tips"), px + 14, y, Theme.FAINT);
         y += 14;
-        bullet(extractor, px + 14, y, "Green profit is post-fee and post-undercut.");
+        bullet(extractor, px + 14, y, Component.translatable("flipperino.help.tip_profit"));
         y += 12;
-        bullet(extractor, px + 14, y, "Confidence reflects active depth and sold history.");
+        bullet(extractor, px + 14, y, Component.translatable("flipperino.help.tip_confidence"));
         y += 12;
-        bullet(extractor, px + 14, y, "Every purchase and sale is confirmed by you.");
+        bullet(extractor, px + 14, y, Component.translatable("flipperino.help.tip_manual"));
     }
 
-    private void bullet(GuiGraphicsExtractor extractor, int x, int y, String text) {
+    private void bullet(GuiGraphicsExtractor extractor, int x, int y, Component text) {
         extractor.fill(x, y + 3, x + 3, y + 6, Theme.GREEN);
-        extractor.text(this.font, Component.literal(text), x + 9, y, Theme.MUTED);
+        extractor.text(this.font, text, x + 9, y, Theme.MUTED);
     }
 
     @Override

@@ -1,14 +1,11 @@
 package com.flipperino.ui;
 
 import com.flipperino.feed.Opportunity;
-import com.flipperino.journal.JournalManager;
-import com.flipperino.market.ExplanationProvider;
 import com.flipperino.rest.ValuationExplanation;
 import com.flipperino.util.AuctionIds;
 import com.flipperino.util.Coins;
 import java.time.Instant;
 import java.util.List;
-import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -19,11 +16,8 @@ public final class ExplanationScreen extends Screen {
     private static final int MAX_PANEL = 560;
 
     private final Screen parent;
+    private final UiContext context;
     private final Opportunity opportunity;
-    private final ExplanationProvider explanations;
-    private final WatchlistManager watchlist;
-    private final JournalManager journal;
-    private final Predicate<String> isActive;
 
     private FlatButton watchButton;
     private FlatButton logButton;
@@ -32,20 +26,11 @@ public final class ExplanationScreen extends Screen {
     private boolean loading = true;
     private boolean fetched;
 
-    public ExplanationScreen(
-            Screen parent,
-            Opportunity opportunity,
-            ExplanationProvider explanations,
-            WatchlistManager watchlist,
-            JournalManager journal,
-            Predicate<String> isActive) {
-        super(Component.literal("Deal detail"));
+    public ExplanationScreen(Screen parent, UiContext context, Opportunity opportunity) {
+        super(Component.translatable("flipperino.detail.full"));
         this.parent = parent;
+        this.context = context;
         this.opportunity = opportunity;
-        this.explanations = explanations;
-        this.watchlist = watchlist;
-        this.journal = journal;
-        this.isActive = isActive;
     }
 
     private int panelWidth() {
@@ -67,6 +52,7 @@ public final class ExplanationScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        Theme.setColorblind(context.configs().get().colorblind);
         int px = panelX();
         int py = panelY();
         int pw = panelWidth();
@@ -75,44 +61,44 @@ public final class ExplanationScreen extends Screen {
         int width = (pw - 24 - gap * 4) / 5;
         int x = px + 12;
 
-        addRenderableWidget(new FlatButton(x, y, width, 18, Component.literal("Back"),
+        addRenderableWidget(new FlatButton(x, y, width, 18, Component.translatable("flipperino.button.back"),
                 this.font, Theme.BTN, Theme.TEXT, Theme.FAINT, this::close));
 
         watchButton = addRenderableWidget(new FlatButton(
                 x + (width + gap), y, width, 18, watchLabel(),
                 this.font, Theme.BTN_GOLD, Theme.GOLD, Theme.GOLD,
                 () -> {
-                    watchlist.toggle(opportunity.auctionId());
+                    context.watchlist().toggle(opportunity.auctionId());
                     watchButton.setMessage(watchLabel());
                 }));
 
-        boolean logged = journal.hasEntry(opportunity.auctionId());
+        boolean logged = context.journal().hasEntry(opportunity.auctionId());
         logButton = addRenderableWidget(new FlatButton(
                 x + (width + gap) * 2, y, width, 18,
                 Component.literal(logged ? "Logged" : "Log buy"),
                 this.font, Theme.BTN_BLUE, Theme.BLUE, Theme.BLUE,
                 () -> {
-                    if (journal.logPurchase(opportunity, Instant.now())) {
-                        logButton.setMessage(Component.literal("Logged"));
+                    if (context.journal().logPurchase(opportunity, Instant.now())) {
+                        logButton.setMessage(Component.translatable("flipperino.action.logged"));
                         logButton.active = false;
                     }
                 }));
         logButton.active = !logged;
 
         addRenderableWidget(new FlatButton(
-                x + (width + gap) * 3, y, width, 18, Component.literal("Reload"),
+                x + (width + gap) * 3, y, width, 18, Component.translatable("flipperino.action.reload"),
                 this.font, Theme.BTN, Theme.MUTED, Theme.FAINT, this::fetch));
 
         FlatButton open = addRenderableWidget(new FlatButton(
-                x + (width + gap) * 4, y, width, 18, Component.literal("Open"),
+                x + (width + gap) * 4, y, width, 18, Component.translatable("flipperino.action.view"),
                 this.font, Theme.BTN_GREEN, Theme.GREEN, Theme.GREEN,
                 () -> {
                     if (!AuctionIds.isValid(opportunity.auctionId())) {
                         error = "Invalid auction id";
                         return;
                     }
-                    if (!isActive.test(opportunity.auctionId())) {
-                        error = "Auction is no longer active";
+                    if (!context.feed().isActive(opportunity.auctionId())) {
+                        error = Component.translatable("flipperino.detail.error_inactive").getString();
                         return;
                     }
                     if (this.minecraft.player != null) {
@@ -172,10 +158,10 @@ public final class ExplanationScreen extends Screen {
         int cardWidth = (pw - 28 - gap * 2) / 3;
         int x = px + 14;
 
-        card(extractor, x, y, cardWidth, "BUY", Coins.compact(opportunity.buyPrice()), Theme.TEXT);
-        card(extractor, x + cardWidth + gap, y, cardWidth, "RESALE",
+        card(extractor, x, y, cardWidth, Component.translatable("flipperino.column.buy"), Coins.compact(opportunity.buyPrice()), Theme.TEXT);
+        card(extractor, x + cardWidth + gap, y, cardWidth, Component.translatable("flipperino.column.resale"),
                 Coins.compact(opportunity.resale().median()), Theme.BLUE);
-        card(extractor, x + (cardWidth + gap) * 2, y, cardWidth, "PROFIT",
+        card(extractor, x + (cardWidth + gap) * 2, y, cardWidth, Component.translatable("flipperino.column.profit"),
                 (opportunity.netProfit() >= 0 ? "+" : "-")
                         + Coins.compact(Math.abs(opportunity.netProfit())),
                 Theme.profitColor(opportunity.netProfit()));
@@ -183,10 +169,10 @@ public final class ExplanationScreen extends Screen {
     }
 
     private void card(GuiGraphicsExtractor extractor, int x, int y, int width,
-                      String label, String value, int color) {
+                      Component label, String value, int color) {
         extractor.fill(x, y, x + width, y + 30, Theme.PANEL_ALT);
         Theme.border(extractor, x, y, width, 30, Theme.BORDER);
-        extractor.text(this.font, Component.literal(label), x + 6, y + 5, Theme.FAINT);
+        extractor.text(this.font, label, x + 6, y + 5, Theme.FAINT);
         extractor.text(this.font, Component.literal(value), x + 6, y + 16, color);
     }
 
@@ -196,7 +182,7 @@ public final class ExplanationScreen extends Screen {
         int y = py + 92;
 
         if (loading) {
-            extractor.text(this.font, Component.literal("Loading reasoning..."),
+            extractor.text(this.font, Component.translatable("flipperino.detail.loading_reasoning"),
                     contentX, y, Theme.MUTED);
             return;
         }
@@ -214,32 +200,36 @@ public final class ExplanationScreen extends Screen {
         ValuationExplanation value = explanation;
         long fees = value.fees().listing() + value.fees().collection();
         y = row(extractor, contentX, y, contentWidth,
-                "Resale range",
+                Component.translatable("flipperino.detail.resale").getString(),
                 Coins.compact(value.resale().low()) + "  /  "
                         + Coins.compact(value.resale().median()) + "  /  "
                         + Coins.compact(value.resale().high()),
                 Theme.TEXT);
         y = row(extractor, contentX, y, contentWidth,
-                "Fees",
-                Coins.compact(value.fees().listing()) + " listing + "
-                        + Coins.compact(value.fees().collection()) + " tax = "
-                        + Coins.compact(fees),
+                Component.translatable("flipperino.detail.fees").getString(),
+                Component.translatable("flipperino.detail.fees_value",
+                        Coins.compact(value.fees().listing()),
+                        Coins.compact(value.fees().collection()),
+                        Coins.compact(fees)).getString(),
                 Theme.ORANGE);
         y = row(extractor, contentX, y, contentWidth,
-                "Comparables",
-                value.comparables().count() + " sold in "
-                        + value.comparables().windowHours() + "h"
-                        + (value.comparables().recencyWeighted() ? " (weighted)" : ""),
+                Component.translatable("flipperino.detail.comparables_label").getString(),
+                Component.translatable("flipperino.detail.comparables_value",
+                        value.comparables().count(),
+                        value.comparables().windowHours(),
+                        value.comparables().recencyWeighted()
+                                ? Component.translatable("flipperino.detail.weighted").getString()
+                                : "").getString(),
                 Theme.TEXT);
         y = row(extractor, contentX, y, contentWidth,
-                "Expected hold",
+                Component.translatable("flipperino.detail.hold").getString(),
                 String.format(java.util.Locale.ROOT, "%.0fh", opportunity.expectedHoldHours()),
                 Theme.TEXT);
 
         y += 2;
         extractor.fill(contentX, y, right - 14, y + 1, Theme.withAlpha(Theme.BORDER, 120));
         y += 8;
-        extractor.text(this.font, Component.literal("WHY THIS FLIP"), contentX, y, Theme.GOLD);
+        extractor.text(this.font, Component.literal(Component.translatable("flipperino.detail.why").getString()), contentX, y, Theme.GOLD);
         y += 13;
 
         int bottom = py + panelHeight() - 34;
@@ -265,19 +255,19 @@ public final class ExplanationScreen extends Screen {
         if (y < bottom - 44) {
             extractor.fill(contentX, y, right - 14, y + 1, Theme.withAlpha(Theme.BORDER, 120));
             y += 8;
-            extractor.text(this.font, Component.literal("PLAN"), contentX, y, Theme.GOLD);
+            extractor.text(this.font, Component.literal(Component.translatable("flipperino.detail.plan").getString()), contentX, y, Theme.GOLD);
             y += 13;
             extractor.text(this.font,
-                    Component.literal("Buy at " + Coins.compact(opportunity.buyPrice())
-                            + ", relist near " + Coins.compact(opportunity.resale().median())
-                            + " (" + Math.round(opportunity.margin() * 100) + "% margin)."),
+                    Component.translatable("flipperino.detail.plan_buy",
+                            Coins.compact(opportunity.buyPrice()),
+                            Coins.compact(opportunity.resale().median()),
+                            Math.round(opportunity.margin() * 100) + "%"),
                     contentX, y, Theme.TEXT);
             y += 12;
             extractor.text(this.font,
-                    Component.literal("Expected hold ~"
-                            + String.format(java.util.Locale.ROOT, "%.0fh",
-                                    opportunity.expectedHoldHours())
-                            + ". You confirm every purchase in game."),
+                    Component.translatable("flipperino.detail.plan_hold",
+                            String.format(java.util.Locale.ROOT, "%.0fh",
+                                    opportunity.expectedHoldHours())),
                     contentX, y, Theme.MUTED);
             y += 12;
         }
@@ -319,19 +309,19 @@ public final class ExplanationScreen extends Screen {
     }
 
     private Component watchLabel() {
-        return Component.literal(watchlist.contains(opportunity.auctionId())
+        return Component.literal(context.watchlist().contains(opportunity.auctionId())
                 ? "Unwatch" : "Watch");
     }
 
     private void fetch() {
         loading = true;
         error = null;
-        explanations.fetchExplanation(opportunity.auctionId(), result -> {
+        context.feed().fetchExplanation(opportunity.auctionId(), result -> {
             loading = false;
             if (result.isSuccess()) {
                 explanation = result.value();
             } else {
-                error = "Could not load explanation: " + result.error();
+                error = Component.translatable("flipperino.detail.error_load", result.error()).getString();
             }
         });
     }

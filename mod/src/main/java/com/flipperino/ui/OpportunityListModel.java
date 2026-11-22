@@ -13,24 +13,42 @@ public final class OpportunityListModel {
     private static final int MED = 1;
 
     public enum Sort {
-        PROFIT("Profit"),
-        MARGIN("Margin"),
-        CONFIDENCE("Confidence"),
-        ENDING("Ending");
+        PROFIT("Profit", "profit"),
+        MARGIN("Margin", "margin"),
+        CONFIDENCE("Confidence", "confidence"),
+        ENDING("Ending", "ending"),
+        PRICE("Price", "price"),
+        NAME("Item", "name"),
+        AGE("Age", "age");
 
         private final String label;
+        private final String key;
 
-        Sort(String label) {
+        Sort(String label, String key) {
             this.label = label;
+            this.key = key;
         }
 
         public String label() {
             return label;
         }
 
+        public String key() {
+            return key;
+        }
+
         public Sort next() {
             Sort[] values = values();
             return values[(ordinal() + 1) % values.length];
+        }
+
+        public static Sort fromKey(String key) {
+            for (Sort value : values()) {
+                if (value.key.equals(key)) {
+                    return value;
+                }
+            }
+            return PROFIT;
         }
     }
 
@@ -60,6 +78,14 @@ public final class OpportunityListModel {
             case ENDING -> Comparator.comparing(
                     Opportunity::endsAtInstant,
                     Comparator.nullsLast(Comparator.naturalOrder()));
+            case PRICE -> Comparator.comparingLong(Opportunity::buyPrice);
+            case NAME -> Comparator.comparing(
+                    opportunity -> opportunity.item().name() == null
+                            ? ""
+                            : opportunity.item().name().toLowerCase(java.util.Locale.ROOT));
+            case AGE -> Comparator.comparing(
+                    Opportunity::updatedAtInstant,
+                    Comparator.nullsLast(Comparator.reverseOrder()));
         };
         items.sort(comparator);
         return items;
