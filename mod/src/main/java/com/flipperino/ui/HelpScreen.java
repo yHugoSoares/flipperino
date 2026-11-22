@@ -63,8 +63,6 @@ public final class HelpScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.dim(extractor, this.width, this.height);
         int px = panelX();
         int py = panelY();
@@ -75,6 +73,7 @@ public final class HelpScreen extends Screen {
 
         extractor.fill(px + 1, py + 1, right - 1, py + 28, Theme.HEADER);
         extractor.fill(px + 1, py + 27, right - 1, py + 28, Theme.GOLD);
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.translatable("flipperino.screen.help"), px + 12, py + 8, Theme.GOLD);
         extractor.text(this.font, Component.translatable("flipperino.help.display_only"),
                 right - 12 - this.font.width(Component.translatable("flipperino.help.display_only")), py + 9,

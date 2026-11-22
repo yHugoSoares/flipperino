@@ -86,8 +86,6 @@ public final class JournalEntryScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.dim(extractor, this.width, this.height);
         int px = panelX();
         int py = panelY();
@@ -97,6 +95,7 @@ public final class JournalEntryScreen extends Screen {
         Theme.panel(extractor, px, py, pw, ph);
         extractor.fill(px + 1, py + 1, right - 1, py + 26, Theme.HEADER);
         extractor.fill(px + 1, py + 25, right - 1, py + 26, Theme.GOLD);
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.translatable("flipperino.journal.entry"),
                 px + 10, py + 7, Theme.GOLD);
 

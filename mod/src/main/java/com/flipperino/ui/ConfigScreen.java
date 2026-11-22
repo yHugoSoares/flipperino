@@ -275,8 +275,6 @@ public final class ConfigScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.setColorblind(draft.colorblind);
         Theme.dim(extractor, this.width, this.height);
         int px = panelX();
@@ -296,6 +294,7 @@ public final class ConfigScreen extends Screen {
         extractor.fill(px + 1, py + 26, px + SIDEBAR, py + ph - 1, Theme.PANEL_ALT);
         extractor.fill(px + SIDEBAR - 1, py + 26, px + SIDEBAR, py + ph - 1, Theme.BORDER);
 
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         switch (section) {
             case GENERAL -> {
                 label(extractor, 0, 0, "flipperino.settings.scan_interval");

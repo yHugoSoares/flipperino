@@ -113,8 +113,6 @@ public final class JournalScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.setColorblind(context.configs().get().colorblind);
         Tabs.drawBackdrop(extractor, this.width, this.height);
         int x = panelX();
@@ -125,6 +123,7 @@ public final class JournalScreen extends Screen {
         Theme.panel(extractor, x, y, w, h);
         extractor.fill(x + 1, y + 1, right - 1, y + HEADER_HEIGHT, Theme.HEADER);
         extractor.fill(x + 1, y + HEADER_HEIGHT - 1, right - 1, y + HEADER_HEIGHT, Theme.GOLD);
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.translatable("flipperino.screen.journal"),
                 x + 10, y + 7, Theme.GOLD);
 

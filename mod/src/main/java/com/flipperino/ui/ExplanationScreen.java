@@ -122,8 +122,6 @@ public final class ExplanationScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.dim(extractor, this.width, this.height);
         int px = panelX();
         int py = panelY();
@@ -134,6 +132,7 @@ public final class ExplanationScreen extends Screen {
 
         extractor.fill(px + 1, py + 1, right - 1, py + 40, Theme.HEADER);
         extractor.fill(px + 1, py + 39, right - 1, py + 40, Theme.BORDER);
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.literal(truncate(opportunity.item().name(), pw - 130)),
                 px + 14, py + 8, Theme.GOLD);
         extractor.text(this.font,

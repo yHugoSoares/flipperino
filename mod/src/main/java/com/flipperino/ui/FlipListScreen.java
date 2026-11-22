@@ -206,8 +206,6 @@ public final class FlipListScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.setColorblind(context.configs().get().colorblind);
         Tabs.drawBackdrop(extractor, this.width, this.height);
 
@@ -220,6 +218,7 @@ public final class FlipListScreen extends Screen {
         extractor.fill(x + 1, y + 1, right - 1, y + HEADER_HEIGHT, Theme.HEADER);
         extractor.fill(x + 1, y + HEADER_HEIGHT - 1, right - 1, y + HEADER_HEIGHT, Theme.GOLD);
 
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.translatable(watchlistOnly
                         ? "flipperino.screen.watchlist"
                         : "flipperino.screen.flips"),

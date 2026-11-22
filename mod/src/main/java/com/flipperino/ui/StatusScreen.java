@@ -62,8 +62,6 @@ public final class StatusScreen extends Screen {
             int mouseX,
             int mouseY,
             float delta) {
-        super.extractRenderState(extractor, mouseX, mouseY, delta);
-
         Theme.setColorblind(context.configs().get().colorblind);
         Tabs.drawBackdrop(extractor, this.width, this.height);
         int x = panelX();
@@ -74,6 +72,7 @@ public final class StatusScreen extends Screen {
         Theme.panel(extractor, x, y, w, h);
         extractor.fill(x + 1, y + 1, right - 1, y + 28, Theme.HEADER);
         extractor.fill(x + 1, y + 27, right - 1, y + 28, Theme.GOLD);
+        super.extractRenderState(extractor, mouseX, mouseY, delta);
         extractor.text(this.font, Component.translatable("flipperino.screen.status"),
                 x + 10, y + 8, Theme.GOLD);
 
