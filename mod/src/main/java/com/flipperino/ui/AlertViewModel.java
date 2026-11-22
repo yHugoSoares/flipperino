@@ -40,9 +40,11 @@ public record AlertViewModel(
 
         long listingFee = TradeFees.binListingFee(med);
         long collectionTax = TradeFees.collectionTax(med);
-        long profitLow = net(low) - buy;
+        long profitLow = Math.min(net(low), Math.min(net(med), net(high))) - buy;
         long profitMedian = net(med) - buy;
-        long profitHigh = net(high) - buy;
+        long profitHigh = Math.max(net(low), Math.max(net(med), net(high))) - buy;
+        long resaleLow = Math.min(low, Math.min(med, high));
+        long resaleHigh = Math.max(low, Math.max(med, high));
 
         String name = opportunity.item().name();
         if (name == null || name.isBlank()) {
@@ -60,9 +62,9 @@ public record AlertViewModel(
                 opportunity.auctionId(),
                 name,
                 buy,
-                low,
+                resaleLow,
                 med,
-                high,
+                resaleHigh,
                 profitLow,
                 profitMedian,
                 profitHigh,

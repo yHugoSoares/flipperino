@@ -14,6 +14,7 @@ public final class FlatButton extends AbstractButton {
     private int background;
     private int textColor;
     private int accent;
+    private boolean underline;
 
     public FlatButton(
             int x,
@@ -45,6 +46,11 @@ public final class FlatButton extends AbstractButton {
         this.textColor = textColor;
         this.accent = accent;
         this.action = action;
+    }
+
+    public FlatButton setUnderline(boolean underline) {
+        this.underline = underline;
+        return this;
     }
 
     public FlatButton setPalette(int background, int textColor, int accent) {
@@ -84,6 +90,10 @@ public final class FlatButton extends AbstractButton {
                     getX() + 5,
                     getY() + this.height - 3,
                     active ? accent : Theme.withAlpha(accent, 120));
+        }
+        if (underline) {
+            extractor.fill(getX(), getY() + this.height - 2,
+                    getX() + this.width, getY() + this.height, accent);
         }
         int color = active ? textColor : Theme.FAINT;
         extractor.centeredText(

@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed — UI feedback
+
+- Brighter tab bar with a gold underline on the active tab; navigation targets audited
+  (Flips/Watchlist/Journal/Settings/Status).
+- Restored the `chatDetail` setting with **Detailed**, **Normal**, and **Simplified** chat cards in
+  Settings → Alerts.
+- Fixed the comparable row showing a raw `%s` label and the resale/net ranges not being ordered
+  (high below median).
+- Clarified the comparable summary as “N in Xh”.
+
 ### Changed — UI overhaul
 
 - Replaced the left-rail menu with five tabs: Flips, Watchlist, Journal, Settings, Status.

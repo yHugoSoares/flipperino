@@ -44,6 +44,25 @@ class AlertViewModelTest {
     }
 
     @Test
+    void resaleAndProfitRangesAreNormalized() {
+        Opportunity skewed = new Opportunity(
+                "local-a", "auction-a",
+                new Opportunity.ItemInfo("ITEM", "Item", "MYTHIC", "ACCESSORY", "hash"),
+                115_000_000L,
+                new Opportunity.Resale(42_400_000L, 149_000_000L, 80_000_000L),
+                28_300_000L, 0.25, "med", 12.0, List.of(),
+                "2026-11-21T13:00:00Z", "2026-11-21T12:00:00Z");
+
+        AlertViewModel view = AlertViewModel.from(skewed, NOW);
+
+        assertEquals(42_400_000L, view.resaleLow());
+        assertEquals(149_000_000L, view.resaleMedian());
+        assertEquals(149_000_000L, view.resaleHigh());
+        assertTrue(view.profitHigh() >= view.profitMedian());
+        assertTrue(view.profitLow() <= view.profitMedian());
+    }
+
+    @Test
     void flagsStaleDataAfterThreeMinutes() {
         assertFalse(AlertViewModel.isStale(
                 opportunity("2026-11-21T11:58:30Z"), NOW));

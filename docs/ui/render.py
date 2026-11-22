@@ -18,7 +18,7 @@ C = {
     "orange": "#FFA23A", "orange_dark": "#3A2410", "red": "#FF5C6C", "red_dark": "#3A151B",
     "blue": "#58A6FF", "blue_dark": "#12263F", "cyan": "#4DD8FF", "cyan_dark": "#0F2E3A",
     "magenta": "#FF6FB5", "magenta_dark": "#3A1526",
-    "btn": "#1B2431", "btn_blue": "#1D3B5C", "btn_green": "#1B4A31",
+    "btn": "#232F3F", "btn_active": "#2A4A6E", "btn_blue": "#1D3B5C", "btn_green": "#1B4A31",
     "btn_red": "#4A1F27", "btn_gold": "#4A3A14",
 }
 CB = {"high": "cyan", "med": "gold", "low": "magenta"}
@@ -72,9 +72,12 @@ def tabs(draw, active):
     each = (width - gap * 4) // 5
     for i, name in enumerate(names):
         on = i == active
-        button(draw, left + (each + gap) * i, 6, each, 18, name,
-               "btn_blue" if on else "btn", "blue" if on else "muted",
-               "blue" if on else "faint")
+        x = left + (each + gap) * i
+        button(draw, x, 6, each, 20, name,
+               "btn_active" if on else "btn", "text" if on else "muted",
+               "gold" if on else "faint")
+        if on:
+            draw.rectangle([x, 24, x + each - 1, 25], fill=C["gold"])
 
 
 def conf_color(confidence, colorblind):
@@ -189,7 +192,7 @@ def main_screen(colorblind=False, filename="flip-list.png"):
 
     drow("Buy", "18,900,000", "text")
     drow("Resale", "19.4M / 21.4M / 23.2M", "blue")
-    drow("Net range", "+540K to +3.66M", "green")
+    drow("Net range", "-73.9M to +28.3M", "green")
     drow("Fees", "642K", "orange")
     drow("Data", "12s ago · 2h 14m", "muted")
 
@@ -198,7 +201,7 @@ def main_screen(colorblind=False, filename="flip-list.png"):
     line += 8
     text(draw, (left, line), "Comparables", "faint", FS)
     line += 11
-    text(draw, (left, line), "6 sold / 168h", "text", FS)
+    text(draw, (left, line), "6 in 168h", "text", FS)
     line += 18
     text(draw, (left, line), "Risk flags", "faint", FS)
     line += 13
@@ -258,6 +261,8 @@ def settings_alerts():
     field(cx, py + 42, "Cooldown (seconds)", "15")
     field(cx + col + 16, py + 42, "Alerts / minute", "6")
     field(cx, py + 80, "Toast seconds", "12")
+    text(draw, (cx + col + 16, py + 66), "Chat style", "faint", FS)
+    button(draw, cx + col + 16, py + 80, col, 18, "Chat: Normal", "btn_blue", "blue", "blue")
     text(draw, (cx, py + 104), "CHANNELS", "faint", FS)
     gap = 6
     w = (cw - gap * 3) // 4
@@ -471,46 +476,62 @@ def empty_state():
 
 
 def chat():
-    image, draw = canvas(1280, 470)
-    draw.rectangle([0, 0, 1280, 470], fill="#0B1620")
-    draw.rectangle([30, 30, 1250, 440], fill="#0E1A26", outline="#1E3040")
-    text(draw, (56, 48), "CHAT ALERT", "gold")
-    text(draw, (56, 66), "one line, full breakdown on hover", "faint", FS)
-    y = 110
-    text(draw, (56, y), "» ", "gold")
-    text(draw, (72, y), "Heroic Hyperion", "text")
-    text(draw, (206, y), "10.0M", "muted")
-    text(draw, (262, y), " → ", "gold")
-    text(draw, (294, y), "12.0M", "blue")
-    text(draw, (360, y), "+1.64M", "green")
-    text(draw, (432, y), "16%", "green")
-    text(draw, (474, y), "HIGH", "green")
-    text(draw, (516, y), "[View]", "green")
+    image, draw = canvas(1280, 560)
+    draw.rectangle([0, 0, 1280, 560], fill="#0B1620")
+    draw.rectangle([30, 30, 1250, 530], fill="#0E1A26", outline="#1E3040")
+    text(draw, (56, 48), "CHAT ALERT STYLES", "gold")
+    text(draw, (56, 66), "Settings → Alerts → Chat style", "faint", FS)
 
-    tx, ty = 640, 140
-    lines = [
-        ("Heroic Hyperion", "text"),
-        ("Buy: 10,000,000 coins", "muted"),
-        ("Resale: 11,000,000 / 12,000,000 / 13,000,000 coins", "blue"),
-        ("Net: +670,000 to +2,610,000 (median +1,640,000)", "green"),
-        ("Fees: 240,000 listing + 120,000 tax", "orange"),
-        ("Confidence: HIGH", "green"),
-        ("Data: 12s ago", "muted"),
-        ("Ends: 2h 0m", "muted"),
-        ("Warnings: Few recent sales, Low trading volume", "orange"),
-        ("Estimate only. Not guaranteed.", "faint"),
-    ]
-    width = max(draw.textbbox((0, 0), line, font=FS)[2] for line, _ in lines) + 24
-    draw.rectangle([tx, ty, tx + width, ty + 16 + len(lines) * 15], fill="#101823",
-                   outline=C["border_light"])
-    yy = ty + 8
-    for line, color in lines:
-        text(draw, (tx + 10, yy), line, color, FS)
-        yy += 15
+    def label(x, y, value):
+        text(draw, (x, y), value, "faint", FS)
 
-    text(draw, (56, 180), "Hover anywhere on the line (or on [View]) for the breakdown.", "faint", FS)
-    text(draw, (56, 198), "[View] runs /flipperino open <id> after the local active check.", "faint", FS)
-    text(draw, (56, 216), "Color is always paired with a label: HIGH / MED / LOW.", "faint", FS)
+    y = 104
+    label(56, y, "DETAILED")
+    text(draw, (56, y + 16), "» FLIP ", "gold")
+    text(draw, (122, y + 16), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (330, y + 16), "+54.5M", "green")
+    text(draw, (402, y + 16), "13%", "green")
+    y += 34
+    text(draw, (68, y), "buy ", "faint")
+    text(draw, (108, y), "402.5M", "muted")
+    text(draw, (170, y), " → ", "gold")
+    text(draw, (206, y), "sell ", "faint")
+    text(draw, (246, y), "466.0M", "blue")
+    y += 18
+    text(draw, (68, y), "MED", "orange")
+    text(draw, (104, y), " · ends ", "muted")
+    text(draw, (156, y), "2h 14m", "muted")
+    text(draw, (224, y), " · Few recent sales", "orange")
+    text(draw, (378, y), "[View]", "green")
+    text(draw, (438, y), "[Why]", "blue")
+    text(draw, (494, y), "[Watch]", "gold")
+
+    y += 50
+    draw.rectangle([56, y - 8, 1224, y - 7], fill=C["border"])
+    label(56, y + 4, "NORMAL")
+    text(draw, (56, y + 20), "» FLIP ", "gold")
+    text(draw, (122, y + 20), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (330, y + 20), "+54.5M", "green")
+    text(draw, (402, y + 20), "13%", "green")
+    text(draw, (452, y + 20), "[View]", "green")
+    y += 38
+    text(draw, (68, y), "buy ", "faint")
+    text(draw, (108, y), "402.5M", "muted")
+    text(draw, (170, y), " → ", "gold")
+    text(draw, (206, y), "sell ", "faint")
+    text(draw, (246, y), "466.0M", "blue")
+    text(draw, (316, y), " · MED · ends 2h 14m", "muted")
+
+    y += 50
+    draw.rectangle([56, y - 8, 1224, y - 7], fill=C["border"])
+    label(56, y + 4, "SIMPLIFIED")
+    text(draw, (56, y + 20), "» ", "gold")
+    text(draw, (76, y + 20), "[Lvl 151] Rose Dragon", "text")
+    text(draw, (284, y + 20), "  +54.5M", "green")
+    text(draw, (356, y + 20), "[View]", "green")
+
+    y += 56
+    text(draw, (56, y), "Hover any line for the full breakdown. [View] runs /flipperino open <id>.", "faint", FS)
     image.save(OUT / "chat.png")
 
 

@@ -13,6 +13,7 @@ class FlipperinoConfigTest {
 
         assertEquals(FlipperinoConfig.DEFAULT_SERVER_URL, config.serverUrl);
         assertEquals("med", config.minConfidence);
+        assertEquals("normal", config.chatDetail);
         assertTrue(config.categories.isEmpty());
         assertTrue(config.alertsEnabled);
     }
@@ -45,6 +46,15 @@ class FlipperinoConfigTest {
         assertEquals(List.of("HYPERION"), config.blacklist);
         assertEquals(0, config.alertCooldownSeconds);
         assertEquals(1, config.maxAlertsPerMinute);
+    }
+
+    @Test
+    void chatDetailNormalizesToKnownStyles() {
+        FlipperinoConfig config = new FlipperinoConfig();
+        config.chatDetail = "SIMPLIFIED";
+        assertEquals("simplified", config.normalize().chatDetail);
+        config.chatDetail = "verbose";
+        assertEquals("normal", config.normalize().chatDetail);
     }
 
     @Test

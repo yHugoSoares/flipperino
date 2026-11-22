@@ -43,6 +43,7 @@ public final class ConfigScreen extends Screen {
     private EditBox hudY;
 
     private FlatButton confidence;
+    private FlatButton chatMode;
     private FlatButton alerts;
     private FlatButton toast;
     private FlatButton chat;
@@ -220,6 +221,14 @@ public final class ConfigScreen extends Screen {
                 Integer.toString(draft.maxAlertsPerMinute), 4);
         toastSeconds = textBox(fieldX(0), fieldY(1), columnWidth(),
                 Integer.toString(draft.toastSeconds), 3);
+        chatMode = addRenderableWidget(new FlatButton(
+                fieldX(1), fieldY(1), columnWidth(), BOX_HEIGHT,
+                chatModeLabel(),
+                this.font, Theme.BTN_BLUE, Theme.BLUE, Theme.BLUE,
+                () -> {
+                    draft.chatDetail = nextChatDetail(draft.chatDetail);
+                    chatMode.setMessage(chatModeLabel());
+                }));
 
         int gap = 6;
         int width = (contentWidth() - gap * 3) / 4;
@@ -305,6 +314,7 @@ public final class ConfigScreen extends Screen {
                 label(extractor, 0, 0, "flipperino.settings.cooldown");
                 label(extractor, 1, 0, "flipperino.settings.alerts_per_minute");
                 label(extractor, 0, 1, "flipperino.settings.toast_seconds");
+                label(extractor, 1, 1, "flipperino.settings.chat_mode");
                 extractor.text(this.font, Component.translatable("flipperino.settings.channels"),
                         contentX(), fieldY(2) - 14, Theme.FAINT);
             }
@@ -502,6 +512,19 @@ public final class ConfigScreen extends Screen {
             case "high" -> "flipperino.confidence.high";
             case "low" -> "flipperino.confidence.low";
             default -> "flipperino.confidence.med";
+        };
+    }
+
+    private Component chatModeLabel() {
+        return Component.translatable("flipperino.settings.chat_mode_value",
+                Component.translatable("flipperino.chat.detail." + draft.chatDetail));
+    }
+
+    private static String nextChatDetail(String value) {
+        return switch (value) {
+            case "simplified" -> "normal";
+            case "normal" -> "detailed";
+            default -> "simplified";
         };
     }
 

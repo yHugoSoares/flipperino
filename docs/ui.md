@@ -37,9 +37,13 @@ All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
 » Heroic Hyperion  10.0M → 12.0M  +1.64M 16%  HIGH  [View]
 ```
 
-- One line. Hovering the line or `[View]` shows the full breakdown: exact buy, resale
-  low/median/high, net profit range, fee split, confidence, data age, time left, plain-language
-  warnings, and “Estimate only. Not guaranteed.”
+- Three styles, switched in **Settings → Alerts → Chat style**:
+  - **Detailed:** three lines with confidence, countdown, warnings, `[View] [Why] [Watch]`.
+  - **Normal (default):** two lines: name/profit/`[View]`, then buy → sell and confidence.
+  - **Simplified:** one line: item, profit, `[View]`.
+- Hovering any line or `[View]` shows the full breakdown: exact buy, resale low/median/high, net
+  profit range, fee split, confidence, data age, time left, plain-language warnings, and
+  “Estimate only. Not guaranteed.”
 - `[View]` runs `/flipperino open <id>`, which checks the local active set before `/viewauction`.
 - Duplicate auctions are suppressed; `AlertPolicy` enforces cooldown and the per-minute cap.
 - Alerts are suppressed while the scanner is not connected and when data is older than 180 s.
@@ -65,7 +69,8 @@ All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
 +--------------------------------------------------------------------------+
 ```
 
-- **Tabs:** Flips, Watchlist, Journal, Settings, Status. `Escape` closes the screen.
+- **Tabs:** Flips, Watchlist, Journal, Settings, Status. The active tab is bright with a gold
+  underline; `Escape` closes the screen.
 - **Split view** at ≥720×300 logical pixels; below that, a row opens the full reasoning screen.
 - **Sortable columns:** click ITEM / PRICE / PROFIT / MARGIN / CONF / AGE. The choice is stored in
   `flipperino.json` and restored on launch.
@@ -106,7 +111,8 @@ Four cycling controls, persisted on change:
 
 - **General:** full scan interval, max price, min profit, purse, backend URL.
 - **Filters:** min confidence, min margin, eight category toggles.
-- **Alerts:** cooldown, alerts/minute, toast seconds, Toast/Chat/Sound/DND channels, master switch.
+- **Alerts:** cooldown, alerts/minute, toast seconds, chat style (Detailed/Normal/Simplified),
+  Toast/Chat/Sound/DND channels, master switch.
 - **Display:** HUD on/off, colorblind palette, HUD scale, drag-to-move preview.
 
 Settings persist in `config/flipperino.json`; `serverUrl` is now persisted too.

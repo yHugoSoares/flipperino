@@ -41,14 +41,16 @@ public final class Tabs {
         for (Tab tab : Tab.values()) {
             boolean selected = tab == active;
             int x = left + (tabWidth + gap) * tab.ordinal();
-            adder.accept(new FlatButton(
-                    x, y, tabWidth, 18,
+            FlatButton button = new FlatButton(
+                    x, y, tabWidth, 20,
                     Component.translatable(tab.key),
                     font,
-                    selected ? Theme.BTN_BLUE : Theme.BTN,
-                    selected ? Theme.BLUE : Theme.MUTED,
-                    selected ? Theme.BLUE : Theme.FAINT,
-                    () -> context.open(tab)));
+                    selected ? Theme.BTN_ACTIVE : Theme.BTN,
+                    selected ? Theme.TEXT : Theme.MUTED,
+                    selected ? Theme.GOLD : Theme.FAINT,
+                    () -> context.open(tab));
+            button.setUnderline(selected);
+            adder.accept(button);
         }
     }
 

@@ -21,6 +21,7 @@ public final class FlipperinoConfig {
             "FISHING",
             "ACCESSORY");
     private static final Set<String> CONFIDENCE = Set.of("low", "med", "high");
+    private static final Set<String> CHAT_DETAIL = Set.of("detailed", "normal", "simplified");
     private static final Set<String> SORTS = Set.of(
             "profit", "margin", "confidence", "ending", "price", "name", "age");
 
@@ -39,6 +40,8 @@ public final class FlipperinoConfig {
     public boolean toastEnabled = true;
     public boolean alertSound = true;
     public int toastSeconds = 12;
+    /** Chat alert verbosity: detailed, normal, or simplified. */
+    public String chatDetail = "normal";
     public boolean doNotDisturb = false;
     public int alertCooldownSeconds = 15;
     public int maxAlertsPerMinute = 6;
@@ -72,6 +75,7 @@ public final class FlipperinoConfig {
         copy.chatAlerts = chatAlerts;
         copy.toastEnabled = toastEnabled;
         copy.toastSeconds = toastSeconds;
+        copy.chatDetail = chatDetail;
         copy.alertSound = alertSound;
         copy.doNotDisturb = doNotDisturb;
         copy.alertCooldownSeconds = alertCooldownSeconds;
@@ -99,6 +103,8 @@ public final class FlipperinoConfig {
         whitelist = normalizeItemIds(whitelist);
 
         toastSeconds = (int) clamp(toastSeconds, 3, 60);
+        String detail = chatDetail == null ? "" : chatDetail.trim().toLowerCase(Locale.ROOT);
+        chatDetail = CHAT_DETAIL.contains(detail) ? detail : "normal";
         hudScale = (int) clamp(hudScale, 75, 150);
         sort = SORTS.contains(sort == null ? "" : sort) ? sort : "profit";
         alertCooldownSeconds = (int) clamp(alertCooldownSeconds, 0, 3_600);

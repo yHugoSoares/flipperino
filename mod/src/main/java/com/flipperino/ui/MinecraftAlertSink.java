@@ -26,8 +26,9 @@ public final class MinecraftAlertSink implements AlertSink {
         FlipperinoConfig settings = config.get();
         AlertViewModel view = AlertViewModel.from(opportunity, Instant.now());
         if (settings.chatAlerts) {
-            Minecraft.getInstance().gui.hud.getChat()
-                    .addClientSystemMessage(ChatCards.alert(view));
+            for (Component line : ChatCards.alert(view, settings.chatDetail)) {
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(line);
+            }
         }
         if (settings.toastEnabled) {
             toasts.push(view, settings.toastSeconds);

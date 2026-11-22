@@ -9,16 +9,16 @@ import net.minecraft.network.chat.Component;
 public final class Theme {
     public static final int BACKDROP = 0xD9060A0F;
     public static final int PANEL = 0xFF0E131A;
-    public static final int PANEL_ALT = 0xFF151C26;
+    public static final int PANEL_ALT = 0xFF1A2330;
     public static final int HEADER = 0xFF0A0F15;
     public static final int ROW_A = 0xFF111823;
     public static final int ROW_B = 0xFF0D141D;
-    public static final int BORDER = 0xFF243040;
-    public static final int BORDER_LIGHT = 0xFF3A4C63;
+    public static final int BORDER = 0xFF2E3B4E;
+    public static final int BORDER_LIGHT = 0xFF4A5F7A;
 
     public static final int TEXT = 0xFFE8EEF6;
-    public static final int MUTED = 0xFF8A99AD;
-    public static final int FAINT = 0xFF5A6879;
+    public static final int MUTED = 0xFFA3B1C2;
+    public static final int FAINT = 0xFF71808F;
 
     public static final int GOLD = 0xFFFFC857;
     public static final int GREEN = 0xFF3FD07A;
@@ -36,7 +36,8 @@ public final class Theme {
     public static final int CYAN = 0xFF4DD8FF;
     public static final int CYAN_DARK = 0xFF0F2E3A;
 
-    public static final int BTN = 0xFF1B2431;
+    public static final int BTN = 0xFF232F3F;
+    public static final int BTN_ACTIVE = 0xFF2A4A6E;
     public static final int BTN_BLUE = 0xFF1D3B5C;
     public static final int BTN_GREEN = 0xFF1B4A31;
     public static final int BTN_RED = 0xFF4A1F27;

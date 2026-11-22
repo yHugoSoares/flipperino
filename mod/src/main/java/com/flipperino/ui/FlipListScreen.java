@@ -439,9 +439,9 @@ public final class FlipListScreen extends Screen {
         line = detailRow(extractor, left, right, line, "flipperino.detail.buy",
                 exact(opportunity.buyPrice()), Theme.TEXT);
         line = detailRow(extractor, left, right, line, "flipperino.detail.resale",
-                Coins.compact(opportunity.resale().low()) + " / "
-                        + Coins.compact(opportunity.resale().median()) + " / "
-                        + Coins.compact(opportunity.resale().high()),
+                Coins.compact(model.resaleLow()) + " / "
+                        + Coins.compact(model.resaleMedian()) + " / "
+                        + Coins.compact(model.resaleHigh()),
                 Theme.BLUE);
         line = detailRow(extractor, left, right, line, "flipperino.detail.net",
                 signed(model.profitLow()) + " to " + signed(model.profitHigh()),
@@ -467,8 +467,9 @@ public final class FlipListScreen extends Screen {
                     left, line, Theme.RED);
         } else if (explanation != null) {
             line = detailRow(extractor, left, right, line, "flipperino.detail.sold",
-                    explanation.comparables().count() + " / "
-                            + explanation.comparables().windowHours() + "h",
+                    Component.translatable("flipperino.detail.sold_value",
+                            explanation.comparables().count(),
+                            explanation.comparables().windowHours()).getString(),
                     Theme.TEXT);
         }
 
