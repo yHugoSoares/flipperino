@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed — UI feedback
 
+- Screen backgrounds now draw **before** the widget pass. Previously the panel painted over every
+  tab, text field, section button, and action button, which made tabs look dim and hid the chat
+  style control entirely.
+
 - Brighter tab bar with a gold underline on the active tab; navigation targets audited
   (Flips/Watchlist/Journal/Settings/Status).
 - Restored the `chatDetail` setting with **Detailed**, **Normal**, and **Simplified** chat cards in
