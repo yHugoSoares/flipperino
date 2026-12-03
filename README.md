@@ -21,7 +21,8 @@ auction API directly, parses item NBT locally, values the active BIN market, ale
 chat, and keeps a trade journal. **No Docker, FastAPI, PostgreSQL, or API key is required
 to use the mod.**
 
-The player performs every in-game action manually.
+The player performs every in-game action manually. Deals are delivered as chat alerts; there is no
+flip board.
 
 ## Design boundary: no gameplay automation
 
@@ -31,8 +32,9 @@ Flipperino is an information tool, not a bot. This is a hard product boundary, n
 - It **never** simulates keyboard, mouse, or controller input.
 - It **never** sends purchase or inventory packets, and never drives GUI clicks or container
   transactions.
-- Alert clicks and the Open button run exactly one ordinary client command, `/viewauction <id>`, so
-  the player opens the auction themselves. The player decides and performs any purchase.
+- Chat `[View]` links and `/flipperino open <id>` run exactly one ordinary client command,
+  `/viewauction <id>`, so the player opens the auction themselves. The player decides and performs
+  any purchase.
 - The mod only displays data: chat lines, HUD elements, and screens. It reads public auction data
   directly from `api.hypixel.net`, not through the game connection.
 
@@ -137,30 +139,53 @@ The mod writes its settings, watchlist, journal, and sold-sale baseline under th
 - `flipperino-sales.json`
 - `flipperino-filters.json`
 
+The watchlist is stored in `flipperino-watchlist.json`; there is no separate watchlist screen.
+
 ## Configuration
 
-Main settings are editable with `/flipperino settings`, or in `config/flipperino.json`:
+General settings live in `config/flipperino.json`. Filtering, chat formatting, and visibility rules
+live in `config/flipperino-filters.json`. Use `/flipperino settings` or edit either file by hand,
+then run `/flipperino reload`.
+
+### General settings
 
 | Setting | Meaning |
 | --- | --- |
-| `minProfit` | Minimum expected net profit in coins |
-| `minMargin` | Minimum net margin (0–1) |
 | `minConfidence` | `low`, `med`, or `high`; keep `med` for reliability |
-| `maxPrice` / `purse` | Buy-price caps; the lower applies |
+| `purse` | Extra buy-price cap; the lower of `purse` and filter `maxCost` applies |
 | `categories` | `PET`, `DUNGEON_WEAPON`, `DRILL`, `MINING_ARMOR`, `FORAGING_TOOL`, `FORAGING_ARMOR`, `FISHING`, `ACCESSORY`; empty means all |
-| `blacklist` / `whitelist` | Item ids |
-| `alertsEnabled` / `alertSound` / `doNotDisturb` | Alert behavior |
+| `alertsEnabled` / `chatAlerts` / `alertSound` / `doNotDisturb` | Alert behavior; chat and sound also require the filter `mod.chat` / `mod.soundOnFlip` |
 | `autoJournal` | Mirror purchase/sale chat into the journal (default `true`) |
 | `alertCooldownSeconds` / `maxAlertsPerMinute` | Alert rate limits |
-| `scanIntervalSeconds` | Full market scan cadence (default 60) |
-| `fastPollSeconds` | Page-0 poll cadence (default 5, minimum 3) |
-| `showHud` / `hudX` / `hudY` | Connection indicator |
+| `scanIntervalSeconds` / `fastPollSeconds` | Full scan and page-0 poll cadence |
+| `chatDetail` | `detailed`, `normal`, or `simplified` chat layout |
+| `showHud` / `hudX` / `hudY` / `hudScale` | Connection indicator and toast placement |
+| `colorblind` / `toastEnabled` / `toastSeconds` | Display options |
+
+### Advanced filters
+
+The filter file is the source of truth for the buy-side rules. It is seeded from the general
+settings on first launch and supports the shared flip-filter template:
+
+| Field | Meaning |
+| --- | --- |
+| `whitelist` / `blacklist` | Item ids to allow or reject |
+| `minProfit` / `minProfitPercent` | Minimum net profit and margin |
+| `minVolume` | Minimum exact-variant sold sales in the 168h window |
+| `maxCost` | Maximum buy price |
+| `lbin` | Use the next-cheapest identical BIN as a resale anchor |
+| `blockHighCompetition` | Reject listings with more than 10 identical active listings |
+| `mod.*` | Chat, sound, short numbers, countdown, custom format, and 10-second filter |
+| `visibility.*` | Which fields and actions appear in chat alerts |
+
+See [docs/filters.md](docs/filters.md) for the full template and every field.
 
 ## Trade journal
 
-Purchases are logged manually from an explanation panel (`Log buy`); sales are marked with an
-entered gross price from `/flipperino journal`. The journal applies the dated fee schedule and
-reports realized profit, ROI, win rate, hold time, and estimate error. See
+Auto journal mirrors `You purchased …` and `You sold …` chat lines by default. You can also open a
+deal with `/flipperino why <auctionId>` and click **Log buy**; sales are marked with an entered
+gross price from `/flipperino journal`. The journal applies the dated fee schedule and reports
+realized profit, ROI, win rate, hold time, and estimate error. See
 [docs/journal.md](docs/journal.md).
 
 ## Optional backend (development / advanced)
@@ -182,7 +207,7 @@ See [docs/operations.md](docs/operations.md).
 /mod        Fabric client mod (Minecraft 26.2, Java 25) — standalone
 /backend    Optional FastAPI collector/valuation API
 /shared     JSON Schemas for the optional REST/WebSocket contracts
-/docs       architecture, commands, valuation, journal, operations, publishing, compliance
+/docs       architecture, commands, filters, valuation, journal, operations, publishing, compliance
 docker-compose.yml
 ```
 
