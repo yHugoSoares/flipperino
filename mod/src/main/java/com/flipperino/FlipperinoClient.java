@@ -1,8 +1,10 @@
 package com.flipperino;
 
+import com.flipperino.alert.AlertFormatter;
 import com.flipperino.alert.AlertManager;
 import com.flipperino.config.ConfigManager;
 import com.flipperino.config.FlipperinoConfig;
+import com.flipperino.feed.Opportunity;
 import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalManager;
 import com.flipperino.journal.JournalTracker;
@@ -13,13 +15,14 @@ import com.flipperino.ui.ChatCards;
 import com.flipperino.ui.ConfigScreen;
 import com.flipperino.ui.ConnectionHud;
 import com.flipperino.ui.ExplanationScreen;
-import com.flipperino.ui.FlipListScreen;
 import com.flipperino.ui.JournalScreen;
 import com.flipperino.ui.MinecraftAlertSink;
 import com.flipperino.ui.ToastManager;
 import com.flipperino.ui.UiContext;
 import com.flipperino.ui.WatchlistManager;
 import com.flipperino.util.AuctionIds;
+import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.Executor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -132,11 +135,11 @@ public final class FlipperinoClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
                 dispatcher.register(ClientCommands.literal("flipperino")
                         .executes(context -> {
-                            queueScreen(new FlipListScreen(ui, false));
+                            help(context.getSource());
                             return 1;
                         })
                         .then(ClientCommands.literal("list").executes(context -> {
-                            queueScreen(new FlipListScreen(ui, false));
+                            listToChat(context.getSource(), store);
                             return 1;
                         }))
                         .then(ClientCommands.literal("settings").executes(context -> {
@@ -276,12 +279,39 @@ public final class FlipperinoClient implements ClientModInitializer {
         }
     }
 
+    private static void listToChat(FabricClientCommandSource source, OpportunityStore store) {
+        List<Opportunity> opportunities = store.all();
+        if (opportunities.isEmpty()) {
+            source.sendFeedback(ChatCards.line(
+                    "no current deals; new listings will appear here automatically",
+                    ChatFormatting.GRAY));
+            return;
+        }
+
+        source.sendFeedback(ChatCards.prefix()
+                .append(Component.literal(opportunities.size() + " current deal"
+                                + (opportunities.size() == 1 ? "" : "s"))
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
+        Instant now = Instant.now();
+        int shown = Math.min(10, opportunities.size());
+        for (int index = 0; index < shown; index++) {
+            source.sendFeedback(ChatCards.line(
+                    AlertFormatter.format(opportunities.get(index), now),
+                    ChatFormatting.WHITE));
+        }
+        if (opportunities.size() > shown) {
+            source.sendFeedback(ChatCards.line(
+                    (opportunities.size() - shown) + " more; raise minProfit to see fewer",
+                    ChatFormatting.DARK_GRAY));
+        }
+    }
+
     private static void help(FabricClientCommandSource source) {
         source.sendFeedback(ChatCards.prefix()
                 .append(Component.literal("COMMANDS").withStyle(
                         ChatFormatting.GOLD, ChatFormatting.BOLD)));
-        source.sendFeedback(ChatCards.commandHelp("/flipperino", "open the flip menu"));
-        source.sendFeedback(ChatCards.commandHelp("/flipperino list", "open the flip menu"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino", "show this help"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino list", "print current deals in chat"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino settings", "scanner and filters"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino journal", "trade journal"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino why <id>", "valuation breakdown"));

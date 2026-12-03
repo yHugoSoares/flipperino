@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, for example v1.0.0"
+        description: "Release tag, for example v1.1.0"
         required: true
         type: string
 
@@ -17,6 +17,8 @@ jobs:
   release:
     name: Build and publish jar
     runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -67,3 +69,18 @@ jobs:
             dist/*.jar
             dist/checksums.txt
           fail_on_unmatched_files: true
+
+      - name: Publish to Modrinth
+        if: env.MODRINTH_TOKEN != ''
+        uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          files: dist/*.jar
+          name: Flipperino ${{ steps.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+          loaders: fabric
+          game-versions: 26.2
+          java: 25
+          modrinth-id: VSl8k6gZ
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}

@@ -54,7 +54,7 @@ public final class FlipperinoConfig {
     public int hudX = 4;
     public int hudY = 4;
     public int hudScale = 100;
-    /** Persisted sort key for the flip list. */
+    /** Persisted sort key for future deal views. */
     public String sort = "profit";
 
     public static FlipperinoConfig defaults() {

@@ -11,12 +11,12 @@ pipeline in `/backend` is optional and retained for historical valuation and rep
 
 | Component | Responsibility | State |
 | --- | --- | --- |
-| Standalone scanner (mod) | Concurrent Hypixel page fetch, local NBT parsing, active-BIN valuation, alerts/UI | 1.0.0 |
+| Standalone scanner (mod) | Concurrent Hypixel page fetch, local NBT parsing, active-BIN valuation, chat alerts/UI | 1.1.0 |
 | Backend collector | Optional: poll active + ended feeds, diff snapshots | done |
 | Backend normalizer | Optional: canonical Python features and feature hashes | done |
 | Backend storage | Optional: PostgreSQL auctions, sales, features, valuations, alerts | done |
 | Backend valuation + API | Optional: sold comps, replay harness, ranking, WS/REST | done |
-| Mod UI | Config, flip list, explanation, watchlist, journal, HUD | done |
+| Mod UI | Config, explanation, journal, HUD; chat alerts | done |
 
 ## Standalone data flow (default)
 

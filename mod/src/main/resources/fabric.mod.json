@@ -5,9 +5,23 @@
   "name": "Flipperino",
   "description": "Standalone client-side Hypixel SkyBlock auction flip scanner. No backend required; never automates gameplay.",
   "authors": [
-    "Flipperino contributors"
+    "yHugoSoares"
   ],
   "license": "MIT",
+  "icon": "assets/flipperino/icon.png",
+  "contact": {
+    "homepage": "https://modrinth.com/project/VSl8k6gZ",
+    "sources": "https://github.com/yHugoSoares/flipperino",
+    "issues": "https://github.com/yHugoSoares/flipperino/issues"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "Modrinth": "https://modrinth.com/project/VSl8k6gZ",
+        "GitHub": "https://github.com/yHugoSoares/flipperino"
+      }
+    }
+  },
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -18,6 +32,6 @@
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.2",
     "java": ">=25",
-    "fabric-api": "*"
+    "fabric-api": ">=0.161.0"
   }
 }

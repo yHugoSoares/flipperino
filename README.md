@@ -1,13 +1,13 @@
 # Flipperino
 
 **Standalone client-side Hypixel SkyBlock flip detection.** A single Fabric mod jar scans the public
-auction API directly, parses item NBT locally, values the active BIN market, shows ranked
-opportunities, and keeps a trade journal. **No Docker, FastAPI, PostgreSQL, or API key is required
+auction API directly, parses item NBT locally, values the active BIN market, alerts on new flips in
+chat, and keeps a trade journal. **No Docker, FastAPI, PostgreSQL, or API key is required
 to use the mod.**
 
 The player performs every in-game action manually.
 
-**Status: 1.0.0 standalone release.**
+**Status: 1.1.0 standalone release.**
 
 ## Design boundary: no gameplay automation
 
@@ -31,11 +31,13 @@ All features are client-side slash commands. They do not require server permissi
 
 | Command | Action |
 | --- | --- |
-| `/flipperino` or `/flipperino list` | Open the flip list |
+| `/flipperino` | Show the command list in chat |
+| `/flipperino list` | Print the current deals in chat |
 | `/flipperino settings` | Open filters and scanner settings |
 | `/flipperino journal` | Open the trade journal |
 | `/flipperino status` | Show scanner/feed status and last scan |
 | `/flipperino scan` | Force a full market scan now |
+| `/flipperino why <auctionId>` | Show the full valuation breakdown |
 | `/flipperino open <auctionId>` | Open an auction only if it is still active |
 | `/flipperino watch <auctionId>` | Add an auction to the watchlist |
 | `/flipperino unwatch <auctionId>` | Remove an auction from the watchlist |
@@ -60,7 +62,7 @@ Public Hypixel auction API
           |
   Fees, confidence, risk flags
           |
-  Chat alerts / flip list / explanation / journal
+  Chat alerts / explanation / journal
 ```
 
 - **Full scan:** default every 60 seconds, aligned with the API cache.
@@ -94,8 +96,8 @@ Requirements:
 - Fabric API **0.161.0+26.2**
 - Java **25**
 
-Download the latest jar from [Releases](https://github.com/yHugoSoares/flipperino/releases), or
-build it locally:
+Download the latest jar from [Modrinth](https://modrinth.com/project/VSl8k6gZ) or
+[Releases](https://github.com/yHugoSoares/flipperino/releases), or build it locally:
 
 ```bash
 cd mod
@@ -106,14 +108,17 @@ Copy `flipperino-<version>.jar` into your instance's `mods/` folder. Launch the 
 `/flipperino`.
 
 Releases are produced by GitHub Actions on every `v*` tag: the workflow runs the tests, builds the
-remapped jar, writes `checksums.txt`, and attaches both to the GitHub release. A tag can also be
-published manually from the Actions tab (`Release` → Run workflow).
+remapped jar, writes `checksums.txt`, publishes to the GitHub release, and uploads to Modrinth when
+`MODRINTH_TOKEN` is set. A tag can also be published manually from the Actions tab
+(`Release` → Run workflow).
 
-The mod writes its settings, watchlist, and journal under the instance's `config/` directory:
+The mod writes its settings, watchlist, journal, and sold-sale baseline under the instance's
+`config/` directory:
 
 - `flipperino.json`
 - `flipperino-watchlist.json`
 - `flipperino-journal.json`
+- `flipperino-sales.json`
 
 ## Configuration
 
@@ -160,7 +165,7 @@ See [docs/operations.md](docs/operations.md).
 /mod        Fabric client mod (Minecraft 26.2, Java 25) — standalone
 /backend    Optional FastAPI collector/valuation API
 /shared     JSON Schemas for the optional REST/WebSocket contracts
-/docs       architecture, commands, valuation, journal, operations, compliance
+/docs       architecture, commands, valuation, journal, operations, publishing, compliance
 docker-compose.yml
 ```
 
@@ -172,6 +177,7 @@ docker-compose.yml
 - [Valuation](docs/valuation.md)
 - [Journal](docs/journal.md)
 - [Operations](docs/operations.md)
+- [Publishing](docs/publishing.md)
 - [Rules compliance](docs/rules-compliance.md)
 - [Changelog](CHANGELOG.md)
 

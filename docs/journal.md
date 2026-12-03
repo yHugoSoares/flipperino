@@ -5,7 +5,8 @@ packet, or GUI state, and it never performs a trade action.
 
 ## Workflow
 
-1. Open an opportunity in the flip list and click **Log buy** in the explanation panel.
+1. Click **Why** on a chat alert (or run `/flipperino why <auctionId>`) and click **Log buy** in the
+   explanation panel.
    - Captures auction id, item id/name/tier/category/feature hash, buy price, estimated resale,
      estimated net profit, confidence, risk flags, and the purchase timestamp.
    - Duplicate auction ids are rejected.

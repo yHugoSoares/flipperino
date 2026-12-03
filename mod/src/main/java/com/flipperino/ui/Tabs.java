@@ -6,11 +6,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 
-/** The five top-level tabs shared by every menu screen. */
+/** The three top-level tabs shared by every menu screen. */
 public final class Tabs {
     public enum Tab {
-        FLIPS("flipperino.tab.flips"),
-        WATCHLIST("flipperino.tab.watchlist"),
         JOURNAL("flipperino.tab.journal"),
         SETTINGS("flipperino.tab.settings"),
         STATUS("flipperino.tab.status");
@@ -36,7 +34,8 @@ public final class Tabs {
         int width = Math.min(screen.width - 24, 760);
         int left = (screen.width - width) / 2;
         int gap = 4;
-        int tabWidth = (width - gap * 4) / 5;
+        int count = Tab.values().length;
+        int tabWidth = (width - gap * (count - 1)) / count;
         int y = 6;
         for (Tab tab : Tab.values()) {
             boolean selected = tab == active;

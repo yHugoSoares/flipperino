@@ -1,14 +1,14 @@
 # Mod
 
 Standalone Fabric client mod for Minecraft 26.2 (Java 25). It scans the public Hypixel auction API
-directly, decodes item NBT locally, values the active BIN market, and shows opportunities. No
-Docker, backend, database, or API key is required.
+directly, decodes item NBT locally, values the active BIN market, and alerts on new flips in chat.
+No Docker, backend, database, or API key is required.
 
 ## Install
 
 1. Install Minecraft 26.2 with Fabric Loader 0.20.1 and Fabric API 0.161.0+26.2.
 2. Build with `cd mod && ./gradlew build`.
-3. Put `mod/build/libs/flipperino-1.0.0.jar` in the instance `mods/` folder.
+3. Put `mod/build/libs/flipperino-1.1.0.jar` in the instance `mods/` folder.
 4. Launch, join a world, and run `/flipperino`.
 
 Requirements: Java 25. The mod is client-side only.
@@ -18,11 +18,14 @@ Requirements: Java 25. The mod is client-side only.
 No keybinds are registered. Use:
 
 ```
-/flipperino [list]
+/flipperino
+/flipperino list
 /flipperino settings
 /flipperino journal
 /flipperino status
 /flipperino scan
+/flipperino why <auctionId>
+/flipperino open <auctionId>
 /flipperino watch <auctionId>
 /flipperino unwatch <auctionId>
 /flipperino dnd
@@ -114,12 +117,10 @@ request quota, not data freshness. The mod does not use or ship an API key.
 
 See [`docs/ui.md`](ui.md) for rendered previews of every screen.
 
-- **Menu shell:** five top tabs (Flips, Watchlist, Journal, Settings, Status) share one dark panel
-  palette, flat colored buttons, and pill-style status/confidence chips.
-- **Flip board:** split list/detail on wide GUIs, sortable ITEM/PRICE/PROFIT/MARGIN/CONF/AGE
-  columns with the sort persisted, a green OPEN button per row, data-age column, and a bottom
-  filter bar (min profit, confidence, cap, category). Narrow GUIs open the full reasoning screen
-  instead of splitting.
+- **Chat-only deal feed:** new listings are delivered as chat alerts. `/flipperino list` prints
+  the current snapshot without opening a window.
+- **Menu shell:** three top tabs (Journal, Settings, Status) share one dark panel palette, flat
+  colored buttons, and pill-style status/confidence chips.
 - **Explanation:** buy/resale/profit cards first, then fees, comparables, hold time, `WHY THIS FLIP`
   reasoning, a `PLAN`, warning pills, and Back/Watch/Log buy/Reload/Open.
 - **Settings:** sectioned into General, Filters, Alerts, and Display, with Save/Cancel/Reset pinned
@@ -157,8 +158,8 @@ Malformed files fall back safely.
 ## Known limits
 
 - Standalone sold history starts empty and grows only while the game is running; it takes time to
-  accumulate enough sales for `med`/`high` confidence. The optional backend can gather longer
-  history separately.
+  accumulate enough sales for `med`/`high` confidence. `config/flipperino-sales.json` is the
+  growing baseline; it is not synced across machines.
 - Listings with one active identical competitor produce no opportunity.
 - The UI has not been visually inspected in this environment.
 - The public API cache (~60s) is the freshness floor.

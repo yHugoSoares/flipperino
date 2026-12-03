@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
-## [Unreleased]
+## [1.1.0] - 2026-11-22
 
 ### Added — automatic journal
 
@@ -12,29 +12,30 @@ All notable changes to this project are documented here. The format follows
   them to the current opportunity list when possible, and otherwise records a bare entry.
   It only reads chat: no buying, selling, clicking, or container interaction.
 - Added a Settings → General toggle for automatic journal tracking.
-- Fixed the flip-board filter bar overlapping the detail action buttons and compacted the settings
-  panel height.
+- Added the project icon and `contact` links to `fabric.mod.json`.
+
+### Changed — chat-only interface
+
+- Removed the flip board and watchlist screens. Deals are delivered as chat alerts only.
+- `/flipperino` now prints the command list; `/flipperino list` prints the current deals in chat.
+- The menu is now three tabs: Journal, Settings, and Status.
+- `/flipperino why <auctionId>` still opens the full valuation explanation panel.
 
 ### Fixed — UI feedback
 
 - Screen backgrounds now draw **before** the widget pass. Previously the panel painted over every
   tab, text field, section button, and action button, which made tabs look dim and hid the chat
   style control entirely.
-
 - Brighter tab bar with a gold underline on the active tab; navigation targets audited
-  (Flips/Watchlist/Journal/Settings/Status).
+  (Journal/Settings/Status).
 - Restored the `chatDetail` setting with **Detailed**, **Normal**, and **Simplified** chat cards in
   Settings → Alerts.
 - Fixed the comparable row showing a raw `%s` label and the resale/net ranges not being ordered
   (high below median).
 - Clarified the comparable summary as “N in Xh”.
 
-### Changed — UI overhaul
+### Changed — HUD and journal
 
-- Replaced the left-rail menu with five tabs: Flips, Watchlist, Journal, Settings, Status.
-- The flip board now uses a split list/detail layout on wide GUIs, sortable columns persisted in
-  `flipperino.json`, a data-age column, and a bottom filter bar (min profit, confidence, cap,
-  category). Narrow GUIs fall back to the full reasoning screen.
 - Added a top-right HUD status pill and a stack of up to three dismissible toasts with auto-expiry.
   HUD scale, drag position, and a colorblind palette are configurable.
 - Added a Status tab with connection state, freshness, counts, backend URL, last error, and the

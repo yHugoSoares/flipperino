@@ -6,6 +6,10 @@ is no auto-buy, auto-click, auto-claim, auto-relist, simulated input, or contain
 All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
 `python3 docs/ui/render.py` from the same palette and layout constants as the mod.
 
+> **Note:** the flip board and watchlist screens were removed. Deals are chat-only; the screenshots
+> below are retained as historical UI references. The live menu now has three tabs: Journal,
+> Settings, and Status.
+
 ## HUD: status + toasts
 
 ![HUD toasts](ui/hud.png)
@@ -48,40 +52,13 @@ All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
 - Duplicate auctions are suppressed; `AlertPolicy` enforces cooldown and the per-minute cap.
 - Alerts are suppressed while the scanner is not connected and when data is older than 180 s.
 
-## Main screen
+## Chat-only deal feed
 
-![Flip board](ui/flip-list.png)
-
-```
-+--------------------------------------------------------------------------+
-| Tabs: Flips | Watchlist | Journal | Settings | Status                    |
-+-------------------------------------+------------------------------------+
-| ITEM   PRICE  PROFIT MARGIN CONF AGE| Jaded Helmet of Divan              |
-| [Lvl 151] Rose Dragon    ...   OPEN | +2.40M  Margin 13%          MED    |
-| Fleet Titanium Drill     ...   OPEN | Buy 18,900,000                     |
-| Accretion Talisman       ...   OPEN | Resale 19.4M / 21.4M / 23.2M       |
-| ...                                 | Net range +540K to +3.66M          |
-|                                     | Fees 642K · Data 12s ago           |
-|                                     | Comparables 6 sold / 168h          |
-|                                     | Risk flags [THIN_COMPETITORS] ...  |
-+-------------------------------------+------------------------------------+
-| Min profit: 500K | Confidence: MED | Cap: none | Category: All         |
-+--------------------------------------------------------------------------+
-```
-
-- **Tabs:** Flips, Watchlist, Journal, Settings, Status. The active tab is bright with a gold
-  underline; `Escape` closes the screen.
-- **Split view** at ≥720×300 logical pixels; below that, a row opens the full reasoning screen.
-- **Sortable columns:** click ITEM / PRICE / PROFIT / MARGIN / CONF / AGE. The choice is stored in
-  `flipperino.json` and restored on launch.
-- **Rows:** confidence bar, item, price, net profit, margin, confidence, data age, and a green
-  **OPEN** button. Clicking elsewhere selects the row for the detail panel.
-- **Keyboard:** Up/Down move the selection, Enter opens the selected auction, Escape closes.
-- **Stale data:** a red/gold banner appears and alerts are paused.
+New deals are delivered as chat alerts; there is no flip board or watchlist window. `/flipperino
+list` prints the current snapshot in chat, and `/flipperino why <auctionId>` opens the full
+reasoning screen.
 
 ### Colorblind palette
-
-![Flip board, colorblind](ui/flip-list-colorblind.png)
 
 Confidence is always color **and** a label (`HIGH`, `MED`, `LOW`). The colorblind palette maps
 high → cyan, med → gold, low → magenta; profit keeps its `+`/`-` sign.
@@ -91,17 +68,6 @@ high → cyan, med → gold, low → magenta; profit keeps its `+`/`-` sign.
 Purchase price, resale low/median/high, net profit range after fees, fee split, comparable sales
 summary, data age, time left, and risk flags in plain language. Actions: **View**, **Watch**,
 **Log buy**, **Full** (reasoning).
-
-### Filter bar
-
-Four cycling controls, persisted on change:
-
-| Control | Values |
-| --- | --- |
-| Min profit | 0, 100K, 500K, 1M, 5M |
-| Confidence | low, med, high |
-| Cap | none, 10M, 50M, 100M, 500M |
-| Category | All, Accessory, Pet, Drill, Mining, Foraging, Foraging armor, Fishing, Dungeon |
 
 ## Settings
 
@@ -152,8 +118,9 @@ Settings, Help.
 
 ![Empty state](ui/empty.png)
 
-- **Empty:** “NO FLIPS YET” plus a hint to change filters or rescan.
-- **Stale / disconnected:** banner in the flip board and Status, alerts paused.
+- **Empty:** `/flipperino list` prints “no current deals” plus a hint that alerts arrive
+  automatically.
+- **Stale / disconnected:** banner in Status; alerts are paused.
 - **Loading:** comparables show “Loading comparables…”.
 - **Error:** the last scanner error appears in Status; comparables show the error inline.
 

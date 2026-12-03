@@ -17,18 +17,8 @@ public record UiContext(
         JournalManager journal,
         LocalMarketFeed feed) {
 
-    public void openFlips() {
-        show(new FlipListScreen(this, false));
-    }
-
-    public void openWatchlist() {
-        show(new FlipListScreen(this, true));
-    }
-
     public void open(Tabs.Tab tab) {
         switch (tab) {
-            case FLIPS -> openFlips();
-            case WATCHLIST -> openWatchlist();
             case JOURNAL -> openJournal();
             case SETTINGS -> openSettings();
             case STATUS -> openStatus();

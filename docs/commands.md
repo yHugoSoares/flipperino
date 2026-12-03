@@ -5,8 +5,8 @@ permission. Run them from the chat box while connected to a world.
 
 | Command | Action |
 | --- | --- |
-| `/flipperino` | Open the flip list (same as `list`) |
-| `/flipperino list` | Open the flip list |
+| `/flipperino` | Show the command list in chat |
+| `/flipperino list` | Print the current deals in chat |
 | `/flipperino settings` | Open filters, alert settings, and scan cadence |
 | `/flipperino journal` | Open the trade journal |
 | `/flipperino status` | Show feed status, opportunity count, active BIN count, last scan, last error |
@@ -31,10 +31,12 @@ permission. Run them from the chat box while connected to a world.
 
 ## Notes
 
-- The flip list, settings screen, and journal each have a **Close** button.
+- The settings screen and journal each have a **Close** button.
+- Deals are delivered as chat alerts automatically; `/flipperino list` prints the current snapshot
+  without opening a window.
 - `scan` starts a full page fetch in the background. The fast poll continues on its own cadence.
-- `status` is useful when you expect opportunities but the list is empty; it reports the last scan
-  time and any fetch error.
+- `status` is useful when you expect opportunities but none are appearing; it reports the last
+  scan time and any fetch error.
 - Alerts are clickable chat messages. Clicking one runs `/viewauction <auctionId>`; it never buys,
   bids, or claims anything.
 - No keybind is required or registered. If another mod binds the same keys, use the commands.
