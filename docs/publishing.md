@@ -34,9 +34,11 @@ git push origin v1.1.0
 1. Add the repository secret `MODRINTH_TOKEN` with a Modrinth API token that can manage the
    project.
 2. Use `docs/flipperino.png` (512×512) as the project icon.
-3. Tag a release. When `MODRINTH_TOKEN` is present, the `Publish to Modrinth` step uploads the jar
+3. Upload the 1280×720 gallery images from `docs/modrinth/` in filename order. Captions are in
+   `docs/modrinth/README.md`.
+4. Tag a release. When `MODRINTH_TOKEN` is present, the `Publish to Modrinth` step uploads the jar
    and `CHANGELOG.md`; otherwise the step is skipped.
-4. Manual fallback: upload `flipperino-<version>.jar` and `checksums.txt` yourself.
+5. Manual fallback: upload `flipperino-<version>.jar` and `checksums.txt` yourself.
 
 CurseForge is not used by this project.
 

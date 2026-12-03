@@ -6,9 +6,8 @@ is no auto-buy, auto-click, auto-claim, auto-relist, simulated input, or contain
 All strings are in `assets/flipperino/lang/en_us.json`. Previews are rendered by
 `python3 docs/ui/render.py` from the same palette and layout constants as the mod.
 
-> **Note:** the flip board and watchlist screens were removed. Deals are chat-only; the screenshots
-> below are retained as historical UI references. The live menu now has three tabs: Journal,
-> Settings, and Status.
+Deals are chat-only. The flip board and watchlist screens were removed; the menu now has three
+tabs: Journal, Settings, and Status. The Modrinth gallery is rendered into `docs/modrinth/`.
 
 ## HUD: status + toasts
 
@@ -65,9 +64,11 @@ high → cyan, med → gold, low → magenta; profit keeps its `+`/`-` sign.
 
 ### Detail panel
 
+![Valuation detail](ui/explanation.png)
+
 Purchase price, resale low/median/high, net profit range after fees, fee split, comparable sales
 summary, data age, time left, and risk flags in plain language. Actions: **View**, **Watch**,
-**Log buy**, **Full** (reasoning).
+**Log buy**, **Reload**, and **Open**.
 
 ## Settings
 
@@ -116,8 +117,6 @@ Settings, Help.
 
 ## Empty and stale states
 
-![Empty state](ui/empty.png)
-
 - **Empty:** `/flipperino list` prints “no current deals” plus a hint that alerts arrive
   automatically.
 - **Stale / disconnected:** banner in Status; alerts are paused.
@@ -141,7 +140,11 @@ Settings, Help.
 | Blue | `#58A6FF` | Resale, navigation, sort, log buy |
 | Cyan / Gold / Magenta | `#4DD8FF` / `#FFC857` / `#FF6FB5` | Colorblind high / med / low |
 
-## Regenerate
+## Modrinth gallery
+
+`docs/modrinth/` contains 1280×720 gallery images in upload order: cover, chat alerts, HUD toasts,
+valuation detail, journal, settings, and status. Regenerate both the docs previews and the gallery
+with:
 
 ```bash
 python3 docs/ui/render.py

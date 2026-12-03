@@ -178,6 +178,7 @@ docker-compose.yml
 - [Journal](docs/journal.md)
 - [Operations](docs/operations.md)
 - [Publishing](docs/publishing.md)
+- [Screenshots (Modrinth)](docs/modrinth/README.md)
 - [Rules compliance](docs/rules-compliance.md)
 - [Changelog](CHANGELOG.md)
 
