@@ -1,4 +1,20 @@
-# Flipperino
+<h1 align="center">Flipperino</h1>
+
+<p align="center">
+  <img src="docs/flipperino.png" alt="Flipperino logo" width="160">
+</p>
+
+<div align="center">
+
+[![Modrinth](https://img.shields.io/badge/Modrinth-Flipperino-208a19?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/project/VSl8k6gZ)
+[![Downloads](https://img.shields.io/github/downloads/yHugoSoares/flipperino/total?style=for-the-badge&label=Downloads&color=208a19&logo=github)](https://github.com/yHugoSoares/flipperino/releases)
+[![Version](https://img.shields.io/badge/Version-1.2.0-FFC857?style=for-the-badge)](https://github.com/yHugoSoares/flipperino/releases)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.2-3FD07A?style=for-the-badge)](https://www.minecraft.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-0.20.1%2B-blue?style=for-the-badge)](https://fabricmc.net/)
+[![Java](https://img.shields.io/badge/Java-25-orange?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net/)
+
+</div>
 
 **Standalone client-side Hypixel SkyBlock flip detection.** A single Fabric mod jar scans the public
 auction API directly, parses item NBT locally, values the active BIN market, alerts on new flips in
@@ -6,12 +22,6 @@ chat, and keeps a trade journal. **No Docker, FastAPI, PostgreSQL, or API key is
 to use the mod.**
 
 The player performs every in-game action manually.
-
-**Status: 1.2.0 standalone release.**
-
-[![Modrinth](https://img.shields.io/badge/Modrinth-Flipperino-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/project/VSl8k6gZ)
-[![GitHub release](https://img.shields.io/github/v/release/yHugoSoares/flipperino?label=release)](https://github.com/yHugoSoares/flipperino/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## Design boundary: no gameplay automation
 
