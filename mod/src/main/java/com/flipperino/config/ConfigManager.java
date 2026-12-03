@@ -38,6 +38,11 @@ public final class ConfigManager {
         save();
     }
 
+    public synchronized FlipperinoConfig reload() {
+        current = loadOrCreate();
+        return current;
+    }
+
     public Path path() {
         return path;
     }

@@ -427,7 +427,7 @@ def status():
     y += 8
     section("RUNTIME")
     row("HUD frame cost", "0.21 ms avg / 0.34 ms p99", "green")
-    row("Version", "1.1.0", "text")
+    row("Version", "1.2.0", "text")
     row("Minecraft", "26.2", "text")
     row("Fabric API", "0.161.0+26.2", "text")
 

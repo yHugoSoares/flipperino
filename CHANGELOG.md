@@ -3,6 +3,22 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses milestone versions.
 
+## [1.2.0] - 2026-12-03
+
+### Added — advanced filters
+
+- Added `config/flipperino-filters.json`, compatible with the shared flip-filter template.
+- Filter fields: `whitelist`, `blacklist`, `minProfit`, `minProfitPercent`, `minVolume`,
+  `maxCost`, `lbin`, `blockHighCompetition`, and `finders`.
+- Chat options: `justProfit`, `soundOnFlip`, `shortNumbers`, `blockTenSecMsg`, `format`, `chat`,
+  and `countdown`.
+- Visibility controls for cost, estimated profit, lowest/second-lowest BIN, median price, seller,
+  volume, extra info field count, profit percent, the open button, and links.
+- `/flipperino filters` prints the filter file; `/flipperino reload` reloads both config files.
+- The Settings screen now edits the common filter thresholds and writes them to the filter file.
+- Chat alerts include seller, volume, second-lowest BIN, and median price when enabled.
+- The filter file is seeded from the general Settings values on first launch.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added — automatic journal

@@ -1,5 +1,6 @@
 package com.flipperino.market;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.Opportunity;
 import com.flipperino.journal.TradeFees;
@@ -40,6 +41,15 @@ public final class LocalOpportunityEngine {
     public static Scan evaluate(
             List<LocalItem> items,
             FlipperinoConfig config,
+            Instant now,
+            List<LocalSale> sales) {
+        return evaluate(items, config, FlipFilters.fromConfig(config), now, sales);
+    }
+
+    public static Scan evaluate(
+            List<LocalItem> items,
+            FlipperinoConfig config,
+            FlipFilters filters,
             Instant now,
             List<LocalSale> sales) {
         Map<String, List<LocalItem>> groups = new HashMap<>();
@@ -97,7 +107,7 @@ public final class LocalOpportunityEngine {
                     : soldStats(salesByFamily.getOrDefault(family, List.of()), now);
 
             List<Long> anchors = new ArrayList<>(3);
-            if (nextPrice > 0) {
+            if (nextPrice > 0 && filters.lbin) {
                 anchors.add(nextPrice);
             }
             if (cohort.count() > 0) {
@@ -164,9 +174,14 @@ public final class LocalOpportunityEngine {
                     holdHours,
                     flags,
                     target.endsAt() == null ? null : target.endsAt().toString(),
-                    now.toString());
+                    now.toString(),
+                    nextPrice,
+                    cohort.count() > 0 ? cohort.median() : familyMedian,
+                    cohort.count(),
+                    depth,
+                    target.sellerUuid());
 
-            if (!OpportunityFilter.matches(opportunity, config)) {
+            if (!OpportunityFilter.matches(opportunity, config, filters)) {
                 continue;
             }
 

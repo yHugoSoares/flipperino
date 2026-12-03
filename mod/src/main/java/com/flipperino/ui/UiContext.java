@@ -1,6 +1,7 @@
 package com.flipperino.ui;
 
 import com.flipperino.config.ConfigManager;
+import com.flipperino.config.FilterManager;
 import com.flipperino.feed.Opportunity;
 import com.flipperino.feed.OpportunityStore;
 import com.flipperino.journal.JournalEntry;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 /** Shared dependencies and tab navigation for every Flipperino screen. */
 public record UiContext(
         ConfigManager configs,
+        FilterManager filters,
         OpportunityStore store,
         WatchlistManager watchlist,
         JournalManager journal,

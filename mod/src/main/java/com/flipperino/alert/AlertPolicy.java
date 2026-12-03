@@ -1,5 +1,6 @@
 package com.flipperino.alert;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.Opportunity;
 import com.flipperino.market.OpportunityFilter;
@@ -35,7 +36,20 @@ public final class AlertPolicy {
     }
 
     public boolean allow(Opportunity opportunity, FlipperinoConfig config, Instant now) {
+        return allow(opportunity, config, FlipFilters.fromConfig(config), now);
+    }
+
+    public boolean allow(
+            Opportunity opportunity,
+            FlipperinoConfig config,
+            FlipFilters filters,
+            Instant now) {
         if (opportunity == null || !opportunity.isValid()) {
+            return false;
+        }
+        if (filters.mod.blockTenSecMsg
+                && opportunity.endsAtInstant() != null
+                && Duration.between(now, opportunity.endsAtInstant()).getSeconds() < 10) {
             return false;
         }
         pruneSeen(now);
@@ -49,7 +63,7 @@ public final class AlertPolicy {
             seen.put(id, now);
             return false;
         }
-        if (!matches(opportunity, config)) {
+        if (!matches(opportunity, config, filters)) {
             return false;
         }
 
@@ -73,6 +87,13 @@ public final class AlertPolicy {
 
     public boolean matches(Opportunity opportunity, FlipperinoConfig config) {
         return OpportunityFilter.matches(opportunity, config);
+    }
+
+    public boolean matches(
+            Opportunity opportunity,
+            FlipperinoConfig config,
+            FlipFilters filters) {
+        return OpportunityFilter.matches(opportunity, config, filters);
     }
 
     public int seenCount() {

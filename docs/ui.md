@@ -79,8 +79,9 @@ summary, data age, time left, and risk flags in plain language. Actions: **View*
 ![Settings — Display](ui/settings-display.png)
 
 - **General:** full scan interval, max price, min profit, purse, backend URL, and automatic
-  journal tracking.
-- **Filters:** min confidence, min margin, eight category toggles.
+  journal tracking. The max price and min profit boxes write to the advanced filter file.
+- **Filters:** min confidence, min profit %, min volume, max extra info fields, eight category
+  toggles. The remaining filter and visibility options live in `config/flipperino-filters.json`.
 - **Alerts:** cooldown, alerts/minute, toast seconds, chat style (Detailed/Normal/Simplified),
   Toast/Chat/Sound/DND channels, master switch.
 - **Display:** HUD on/off, colorblind palette, HUD scale, drag-to-move preview.

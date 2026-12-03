@@ -7,7 +7,7 @@ to use the mod.**
 
 The player performs every in-game action manually.
 
-**Status: 1.1.0 standalone release.**
+**Status: 1.2.0 standalone release.**
 
 ## Design boundary: no gameplay automation
 
@@ -37,6 +37,8 @@ All features are client-side slash commands. They do not require server permissi
 | `/flipperino journal` | Open the trade journal |
 | `/flipperino status` | Show scanner/feed status and last scan |
 | `/flipperino scan` | Force a full market scan now |
+| `/flipperino filters` | Show the advanced filter file |
+| `/flipperino reload` | Reload config and filters from disk |
 | `/flipperino why <auctionId>` | Show the full valuation breakdown |
 | `/flipperino open <auctionId>` | Open an auction only if it is still active |
 | `/flipperino watch <auctionId>` | Add an auction to the watchlist |
@@ -119,6 +121,7 @@ The mod writes its settings, watchlist, journal, and sold-sale baseline under th
 - `flipperino-watchlist.json`
 - `flipperino-journal.json`
 - `flipperino-sales.json`
+- `flipperino-filters.json`
 
 ## Configuration
 
@@ -172,6 +175,7 @@ docker-compose.yml
 ## Documentation
 
 - [Commands](docs/commands.md)
+- [Advanced filters](docs/filters.md)
 - [Architecture](docs/architecture.md)
 - [Mod guide](docs/mod.md)
 - [Valuation](docs/valuation.md)

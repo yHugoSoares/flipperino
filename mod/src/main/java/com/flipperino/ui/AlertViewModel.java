@@ -27,7 +27,17 @@ public record AlertViewModel(
         String confidence,
         List<String> warnings,
         long dataAgeSeconds,
-        Long endsInSeconds) {
+        Long endsInSeconds,
+        long lowestBin,
+        long secondLowestBin,
+        long medianPrice,
+        int volume,
+        int activeDepth,
+        String sellerUuid) {
+
+    public AlertViewModel {
+        sellerUuid = sellerUuid == null ? "" : sellerUuid;
+    }
 
     public static final long STALE_AFTER_SECONDS = 180L;
     private static final int MAX_NAME_LENGTH = 52;
@@ -74,7 +84,13 @@ public record AlertViewModel(
                 opportunity.confidence(),
                 List.copyOf(opportunity.riskFlags()),
                 dataAgeSeconds(opportunity, now),
-                ends);
+                ends,
+                buy,
+                opportunity.secondLowestBin(),
+                opportunity.medianPrice(),
+                opportunity.volume(),
+                opportunity.activeDepth(),
+                opportunity.sellerUuid());
     }
 
     public boolean isStale() {

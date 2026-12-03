@@ -3,6 +3,7 @@ package com.flipperino;
 import com.flipperino.alert.AlertFormatter;
 import com.flipperino.alert.AlertManager;
 import com.flipperino.config.ConfigManager;
+import com.flipperino.config.FilterManager;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.Opportunity;
 import com.flipperino.feed.OpportunityStore;
@@ -64,16 +65,18 @@ public final class FlipperinoClient implements ClientModInitializer {
                 .orElse("dev");
 
         ConfigManager configs = ConfigManager.defaultConfig();
+        FilterManager filters = FilterManager.defaultConfig(configs.get());
         Executor clientThread = task -> Minecraft.getInstance().execute(task);
         ToastManager toasts = new ToastManager();
-        MinecraftAlertSink sink = new MinecraftAlertSink(configs::get, toasts);
-        AlertManager alerts = new AlertManager(configs::get, sink);
+        MinecraftAlertSink sink = new MinecraftAlertSink(configs::get, filters::get, toasts);
+        AlertManager alerts = new AlertManager(configs::get, filters::get, sink);
         OpportunityStore store = new OpportunityStore();
         LocalSalesStore salesStore = new LocalSalesStore(
                 FabricLoader.getInstance().getConfigDir().resolve("flipperino-sales.json"));
 
         LocalMarketFeed feed = new LocalMarketFeed(
                 configs::get,
+                filters::get,
                 clientThread,
                 alerts::onStatus,
                 opportunities -> {
@@ -100,7 +103,7 @@ public final class FlipperinoClient implements ClientModInitializer {
             }
         });
 
-        UiContext ui = new UiContext(configs, store, watchlist, journal, feed);
+        UiContext ui = new UiContext(configs, filters, store, watchlist, journal, feed);
         registerCommands(ui);
 
         // A client command executes while the chat screen is still open. Opening a screen directly
@@ -128,6 +131,7 @@ public final class FlipperinoClient implements ClientModInitializer {
 
     private void registerCommands(UiContext ui) {
         ConfigManager configs = ui.configs();
+        FilterManager filters = ui.filters();
         OpportunityStore store = ui.store();
         WatchlistManager watchlist = ui.watchlist();
         JournalManager journal = ui.journal();
@@ -139,7 +143,27 @@ public final class FlipperinoClient implements ClientModInitializer {
                             return 1;
                         })
                         .then(ClientCommands.literal("list").executes(context -> {
-                            listToChat(context.getSource(), store);
+                            listToChat(context.getSource(), store, filters);
+                            return 1;
+                        }))
+                        .then(ClientCommands.literal("reload").executes(context -> {
+                            configs.reload();
+                            filters.reload();
+                            feed.refreshNow();
+                            context.getSource().sendFeedback(ChatCards.line(
+                                    "reloaded config and filters", ChatFormatting.GREEN));
+                            return 1;
+                        }))
+                        .then(ClientCommands.literal("filters").executes(context -> {
+                            var active = filters.get();
+                            context.getSource().sendFeedback(ChatCards.line(
+                                    "filters: " + filters.path(), ChatFormatting.GRAY));
+                            context.getSource().sendFeedback(ChatCards.line(
+                                    "minProfit " + active.minProfit
+                                            + " · minProfit% " + active.minProfitPercent
+                                            + " · minVolume " + active.minVolume
+                                            + " · maxCost " + active.maxCost,
+                                    ChatFormatting.WHITE));
                             return 1;
                         }))
                         .then(ClientCommands.literal("settings").executes(context -> {
@@ -279,7 +303,10 @@ public final class FlipperinoClient implements ClientModInitializer {
         }
     }
 
-    private static void listToChat(FabricClientCommandSource source, OpportunityStore store) {
+    private static void listToChat(
+            FabricClientCommandSource source,
+            OpportunityStore store,
+            FilterManager filters) {
         List<Opportunity> opportunities = store.all();
         if (opportunities.isEmpty()) {
             source.sendFeedback(ChatCards.line(
@@ -296,7 +323,7 @@ public final class FlipperinoClient implements ClientModInitializer {
         int shown = Math.min(10, opportunities.size());
         for (int index = 0; index < shown; index++) {
             source.sendFeedback(ChatCards.line(
-                    AlertFormatter.format(opportunities.get(index), now),
+                    AlertFormatter.format(opportunities.get(index), now, filters.get()),
                     ChatFormatting.WHITE));
         }
         if (opportunities.size() > shown) {
@@ -319,6 +346,8 @@ public final class FlipperinoClient implements ClientModInitializer {
         source.sendFeedback(ChatCards.commandHelp("/flipperino watch <id>", "toggle watchlist"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino status", "scanner status"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino scan", "force a full scan"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino reload", "reload config and filters"));
+        source.sendFeedback(ChatCards.commandHelp("/flipperino filters", "show the filter file"));
         source.sendFeedback(ChatCards.commandHelp("/flipperino dnd", "toggle do not disturb"));
     }
 }

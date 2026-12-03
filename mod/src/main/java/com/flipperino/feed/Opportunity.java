@@ -19,10 +19,34 @@ public record Opportunity(
         double expectedHoldHours,
         List<String> riskFlags,
         String endsAt,
-        String updatedAt) {
+        String updatedAt,
+        long secondLowestBin,
+        long medianPrice,
+        int volume,
+        int activeDepth,
+        String sellerUuid) {
 
     public Opportunity {
         riskFlags = riskFlags == null ? List.of() : List.copyOf(riskFlags);
+        sellerUuid = sellerUuid == null ? "" : sellerUuid;
+    }
+
+    /** Backwards-compatible constructor for remote feed payloads without local metrics. */
+    public Opportunity(
+            String id,
+            String auctionId,
+            ItemInfo item,
+            long buyPrice,
+            Resale resale,
+            long netProfit,
+            double margin,
+            String confidence,
+            double expectedHoldHours,
+            List<String> riskFlags,
+            String endsAt,
+            String updatedAt) {
+        this(id, auctionId, item, buyPrice, resale, netProfit, margin, confidence,
+                expectedHoldHours, riskFlags, endsAt, updatedAt, 0L, 0L, 0, 0, "");
     }
 
     public boolean isValid() {

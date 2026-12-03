@@ -8,7 +8,7 @@ No Docker, backend, database, or API key is required.
 
 1. Install Minecraft 26.2 with Fabric Loader 0.20.1 and Fabric API 0.161.0+26.2.
 2. Build with `cd mod && ./gradlew build`.
-3. Put `mod/build/libs/flipperino-1.1.0.jar` in the instance `mods/` folder.
+3. Put `mod/build/libs/flipperino-1.2.0.jar` in the instance `mods/` folder.
 4. Launch, join a world, and run `/flipperino`.
 
 Requirements: Java 25. The mod is client-side only.
@@ -24,6 +24,8 @@ No keybinds are registered. Use:
 /flipperino journal
 /flipperino status
 /flipperino scan
+/flipperino filters
+/flipperino reload
 /flipperino why <auctionId>
 /flipperino open <auctionId>
 /flipperino watch <auctionId>
@@ -63,6 +65,10 @@ it on Save.
 ```
 
 `0` means “no cap” for `maxPrice` and `purse`; when both are set, the lower wins.
+
+Advanced filters, alert visibility, and chat formatting live in
+`config/flipperino-filters.json`. See [filters.md](filters.md). Run `/flipperino reload` after editing
+any config file by hand.
 
 | Setting | Meaning |
 | --- | --- |
@@ -152,6 +158,7 @@ See [`docs/ui.md`](ui.md) for rendered previews of every screen.
 | `config/flipperino-watchlist.json` | Watched auction ids |
 | `config/flipperino-journal.json` | Manually logged trades |
 | `config/flipperino-sales.json` | Locally observed ended BIN sales |
+| `config/flipperino-filters.json` | Advanced filter and alert-visibility rules |
 
 Malformed files fall back safely.
 

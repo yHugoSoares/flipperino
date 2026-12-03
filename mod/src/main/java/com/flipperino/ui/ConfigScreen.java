@@ -1,5 +1,6 @@
 package com.flipperino.ui;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -28,6 +29,7 @@ public final class ConfigScreen extends Screen {
 
     private final UiContext context;
     private FlipperinoConfig draft;
+    private FlipFilters filterDraft;
     private Section section = Section.GENERAL;
 
     private EditBox scanInterval;
@@ -35,6 +37,8 @@ public final class ConfigScreen extends Screen {
     private EditBox minMargin;
     private EditBox maxPrice;
     private EditBox purse;
+    private EditBox minVolume;
+    private EditBox extraFields;
     private EditBox backendUrl;
     private EditBox cooldown;
     private EditBox maxAlerts;
@@ -72,6 +76,7 @@ public final class ConfigScreen extends Screen {
         super(Component.translatable("flipperino.screen.settings"));
         this.context = context;
         this.draft = context.configs().get().copy().normalize();
+        this.filterDraft = context.filters().get().copy().normalize();
     }
 
     private int panelWidth() {
@@ -162,6 +167,7 @@ public final class ConfigScreen extends Screen {
                 this.font, Theme.BTN_RED, Theme.RED, Theme.RED,
                 () -> {
                     draft = FlipperinoConfig.defaults();
+                    filterDraft = FlipFilters.defaults();
                     error = null;
                     rebuildWidgets();
                 }));
@@ -171,9 +177,9 @@ public final class ConfigScreen extends Screen {
         scanInterval = textBox(fieldX(0), fieldY(0), columnWidth(),
                 Integer.toString(draft.scanIntervalSeconds), 5);
         maxPrice = textBox(fieldX(1), fieldY(0), columnWidth(),
-                Long.toString(draft.maxPrice), 18);
+                Long.toString(filterDraft.maxCost), 18);
         minProfit = textBox(fieldX(0), fieldY(1), columnWidth(),
-                Long.toString(draft.minProfit), 18);
+                Long.toString(filterDraft.minProfit), 18);
         purse = textBox(fieldX(1), fieldY(1), columnWidth(),
                 Long.toString(draft.purse), 18);
         backendUrl = textBox(contentX(), fieldY(2), contentWidth(),
@@ -196,7 +202,11 @@ public final class ConfigScreen extends Screen {
                             Component.translatable(confidenceKey(draft.minConfidence))));
                 }));
         minMargin = textBox(fieldX(1), fieldY(0), columnWidth(),
-                Double.toString(draft.minMargin), 10);
+                Double.toString(filterDraft.minProfitPercent), 10);
+        minVolume = textBox(fieldX(0), fieldY(1), columnWidth(),
+                Integer.toString(filterDraft.minVolume), 6);
+        extraFields = textBox(fieldX(1), fieldY(1), columnWidth(),
+                Integer.toString(filterDraft.visibility.extraFields), 2);
 
         int gap = 6;
         int width = (contentWidth() - gap * 2) / 3;
@@ -310,7 +320,9 @@ public final class ConfigScreen extends Screen {
             }
             case FILTERS -> {
                 label(extractor, 0, 0, "flipperino.settings.min_confidence");
-                label(extractor, 1, 0, "flipperino.settings.min_margin");
+                label(extractor, 1, 0, "flipperino.settings.min_profit_percent");
+                label(extractor, 0, 1, "flipperino.settings.min_volume");
+                label(extractor, 1, 1, "flipperino.settings.extra_fields");
                 extractor.text(this.font, Component.translatable("flipperino.settings.categories"),
                         contentX(), fieldY(2) - 14, Theme.FAINT);
             }
@@ -412,8 +424,15 @@ public final class ConfigScreen extends Screen {
     private void save() {
         try {
             applyFields();
+            filterDraft.normalize();
+            draft.minProfit = filterDraft.minProfit;
+            draft.minMargin = filterDraft.minMarginFraction();
+            draft.maxPrice = filterDraft.maxCost;
+            draft.whitelist = new java.util.ArrayList<>(filterDraft.whitelist);
+            draft.blacklist = new java.util.ArrayList<>(filterDraft.blacklist);
             draft.normalize();
             context.configs().replace(draft);
+            context.filters().replace(filterDraft);
             context.feed().refreshNow();
             Theme.setColorblind(draft.colorblind);
             close();
@@ -427,13 +446,19 @@ public final class ConfigScreen extends Screen {
             draft.scanIntervalSeconds = Integer.parseInt(scanInterval.getValue().trim());
         }
         if (minProfit != null) {
-            draft.minProfit = Long.parseLong(minProfit.getValue().trim());
+            filterDraft.minProfit = Long.parseLong(minProfit.getValue().trim());
         }
         if (maxPrice != null) {
-            draft.maxPrice = Long.parseLong(maxPrice.getValue().trim());
+            filterDraft.maxCost = Long.parseLong(maxPrice.getValue().trim());
         }
         if (minMargin != null) {
-            draft.minMargin = Double.parseDouble(minMargin.getValue().trim());
+            filterDraft.minProfitPercent = Double.parseDouble(minMargin.getValue().trim());
+        }
+        if (minVolume != null) {
+            filterDraft.minVolume = Integer.parseInt(minVolume.getValue().trim());
+        }
+        if (extraFields != null) {
+            filterDraft.visibility.extraFields = Integer.parseInt(extraFields.getValue().trim());
         }
         if (purse != null) {
             draft.purse = Long.parseLong(purse.getValue().trim());

@@ -1,9 +1,9 @@
 package com.flipperino.market;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.Opportunity;
 import java.util.Locale;
-import java.util.Set;
 
 /** Client-side filter rules shared by local scanning and alerts. */
 public final class OpportunityFilter {
@@ -11,13 +11,26 @@ public final class OpportunityFilter {
     }
 
     public static boolean matches(Opportunity opportunity, FlipperinoConfig config) {
+        return matches(opportunity, config, FlipFilters.fromConfig(config));
+    }
+
+    public static boolean matches(
+            Opportunity opportunity,
+            FlipperinoConfig config,
+            FlipFilters filters) {
         if (opportunity == null || !opportunity.isValid()) {
             return false;
         }
-        if (opportunity.netProfit() < config.minProfit) {
+        if (opportunity.netProfit() < filters.minProfit) {
             return false;
         }
-        if (opportunity.margin() < config.minMargin) {
+        if (opportunity.margin() < filters.minMarginFraction()) {
+            return false;
+        }
+        if (opportunity.volume() < filters.minVolume) {
+            return false;
+        }
+        if (filters.blockHighCompetition && opportunity.activeDepth() > 10) {
             return false;
         }
         if (confidenceRank(opportunity.confidence())
@@ -29,14 +42,15 @@ public final class OpportunityFilter {
         if (cap > 0 && opportunity.buyPrice() > cap) {
             return false;
         }
-
-        String itemId = opportunity.item().itemId().toUpperCase(Locale.ROOT);
-        Set<String> blacklist = Set.copyOf(config.blacklist);
-        Set<String> whitelist = Set.copyOf(config.whitelist);
-        if (blacklist.contains(itemId)) {
+        if (filters.maxCost > 0 && opportunity.buyPrice() > filters.maxCost) {
             return false;
         }
-        if (!whitelist.isEmpty() && !whitelist.contains(itemId)) {
+
+        String itemId = opportunity.item().itemId().toUpperCase(Locale.ROOT);
+        if (filters.blacklist.contains(itemId)) {
+            return false;
+        }
+        if (!filters.whitelist.isEmpty() && !filters.whitelist.contains(itemId)) {
             return false;
         }
         return config.categories.isEmpty()

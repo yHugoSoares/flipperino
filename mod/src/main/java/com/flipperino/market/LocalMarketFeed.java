@@ -1,5 +1,6 @@
 package com.flipperino.market;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
@@ -30,6 +31,7 @@ import org.slf4j.Logger;
  */
 public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
     private final Supplier<FlipperinoConfig> config;
+    private final Supplier<FlipFilters> filters;
     private final Executor uiExecutor;
     private final Consumer<FeedStatus> statusListener;
     private final Consumer<List<Opportunity>> snapshotListener;
@@ -52,12 +54,14 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
 
     public LocalMarketFeed(
             Supplier<FlipperinoConfig> config,
+            Supplier<FlipFilters> filters,
             Executor uiExecutor,
             Consumer<FeedStatus> statusListener,
             Consumer<List<Opportunity>> snapshotListener,
             LocalSalesStore salesStore,
             Logger logger) {
         this.config = config;
+        this.filters = filters;
         this.uiExecutor = uiExecutor;
         this.statusListener = statusListener;
         this.snapshotListener = snapshotListener;
@@ -250,7 +254,8 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
                         features.featureHash(),
                         features.marketKey(),
                         auction.startingBid(),
-                        auction.endsAt());
+                        auction.endsAt(),
+                        auction.sellerUuid());
                 nextActive.put(id, item);
             }
 
@@ -279,6 +284,7 @@ public final class LocalMarketFeed implements FeedControl, ExplanationProvider {
             LocalOpportunityEngine.Scan scan = LocalOpportunityEngine.evaluate(
                     new ArrayList<>(active.values()),
                     settings,
+                    filters.get(),
                     now,
                     salesStore.all());
             boolean listChanged = changed

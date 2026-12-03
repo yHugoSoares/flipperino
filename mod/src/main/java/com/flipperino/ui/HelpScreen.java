@@ -17,6 +17,8 @@ public final class HelpScreen extends Screen {
             {"/flipperino watch <id>", "flipperino.help.cmd.watch"},
             {"/flipperino status", "flipperino.help.cmd.status"},
             {"/flipperino scan", "flipperino.help.cmd.scan"},
+            {"/flipperino reload", "flipperino.help.cmd.reload"},
+            {"/flipperino filters", "flipperino.help.cmd.filters"},
             {"/flipperino dnd", "flipperino.help.cmd.dnd"},
     };
 

@@ -54,7 +54,24 @@ public final class HypixelAuctionClient {
             long startingBid,
             boolean bin,
             Instant endsAt,
-            String itemBytes) {
+            String itemBytes,
+            String sellerUuid) {
+
+        public RawAuction {
+            sellerUuid = sellerUuid == null ? "" : sellerUuid;
+        }
+
+        public RawAuction(
+                String auctionId,
+                String itemName,
+                String tier,
+                String category,
+                long startingBid,
+                boolean bin,
+                Instant endsAt,
+                String itemBytes) {
+            this(auctionId, itemName, tier, category, startingBid, bin, endsAt, itemBytes, "");
+        }
     }
 
     public record Page(int page, int totalPages, List<RawAuction> auctions) {
@@ -260,7 +277,8 @@ public final class HypixelAuctionClient {
                     startingBid,
                     true,
                     endsAt,
-                    string(item, "item_bytes")));
+                    string(item, "item_bytes"),
+                    string(item, "auctioneer")));
         }
         return new Page(page, totalPages, List.copyOf(auctions));
     }

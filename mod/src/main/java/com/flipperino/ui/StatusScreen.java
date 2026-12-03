@@ -113,6 +113,8 @@ public final class StatusScreen extends Screen {
         rowY = row(extractor, x, right, rowY, "flipperino.status.scan_interval",
                 context.configs().get().scanIntervalSeconds + "s / "
                         + context.configs().get().fastPollSeconds + "s", Theme.MUTED);
+        rowY = row(extractor, x, right, rowY, "flipperino.status.filters",
+                context.filters().path().getFileName().toString(), Theme.FAINT);
         rowY = row(extractor, x, right, rowY, "flipperino.status.backend",
                 context.configs().get().serverUrl, Theme.FAINT);
 

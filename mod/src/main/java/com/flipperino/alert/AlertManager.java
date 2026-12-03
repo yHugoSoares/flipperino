@@ -1,5 +1,6 @@
 package com.flipperino.alert;
 
+import com.flipperino.config.FlipFilters;
 import com.flipperino.config.FlipperinoConfig;
 import com.flipperino.feed.FeedStatus;
 import com.flipperino.feed.Opportunity;
@@ -12,6 +13,7 @@ import java.util.function.Supplier;
 /** Bridges feed events to the alert policy and UI sink. */
 public final class AlertManager {
     private final Supplier<FlipperinoConfig> config;
+    private final Supplier<FlipFilters> filters;
     private final AlertSink sink;
     private final AlertPolicy policy;
     private final Clock clock;
@@ -23,7 +25,14 @@ public final class AlertManager {
     private static final long MAX_DATA_AGE_SECONDS = 180L;
 
     public AlertManager(Supplier<FlipperinoConfig> config, AlertSink sink) {
-        this(config, sink, new AlertPolicy(), Clock.systemUTC());
+        this(config, () -> FlipFilters.defaults(), sink, new AlertPolicy(), Clock.systemUTC());
+    }
+
+    public AlertManager(
+            Supplier<FlipperinoConfig> config,
+            Supplier<FlipFilters> filters,
+            AlertSink sink) {
+        this(config, filters, sink, new AlertPolicy(), Clock.systemUTC());
     }
 
     public AlertManager(
@@ -31,7 +40,17 @@ public final class AlertManager {
             AlertSink sink,
             AlertPolicy policy,
             Clock clock) {
+        this(config, () -> FlipFilters.defaults(), sink, policy, clock);
+    }
+
+    public AlertManager(
+            Supplier<FlipperinoConfig> config,
+            Supplier<FlipFilters> filters,
+            AlertSink sink,
+            AlertPolicy policy,
+            Clock clock) {
         this.config = config;
+        this.filters = filters;
         this.sink = sink;
         this.policy = policy;
         this.clock = clock;
@@ -78,11 +97,12 @@ public final class AlertManager {
             return;
         }
         FlipperinoConfig settings = config.get();
-        if (!policy.allow(opportunity, settings, now)) {
+        FlipFilters activeFilters = filters.get();
+        if (!policy.allow(opportunity, settings, activeFilters, now)) {
             return;
         }
-        sink.chatAlert(opportunity, AlertFormatter.format(opportunity, now));
-        if (settings.alertSound) {
+        sink.chatAlert(opportunity, AlertFormatter.format(opportunity, now, activeFilters));
+        if (settings.alertSound && activeFilters.mod.soundOnFlip) {
             sink.playPing();
         }
     }
