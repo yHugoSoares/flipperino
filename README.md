@@ -9,6 +9,10 @@ The player performs every in-game action manually.
 
 **Status: 1.2.0 standalone release.**
 
+[![Modrinth](https://img.shields.io/badge/Modrinth-Flipperino-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/project/VSl8k6gZ)
+[![GitHub release](https://img.shields.io/github/v/release/yHugoSoares/flipperino?label=release)](https://github.com/yHugoSoares/flipperino/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 ## Design boundary: no gameplay automation
 
 Flipperino is an information tool, not a bot. This is a hard product boundary, not a setting.

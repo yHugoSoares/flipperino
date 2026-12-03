@@ -6,6 +6,8 @@ No Docker, backend, database, or API key is required.
 
 ## Install
 
+Download from [Modrinth](https://modrinth.com/project/VSl8k6gZ) or build locally.
+
 1. Install Minecraft 26.2 with Fabric Loader 0.20.1 and Fabric API 0.161.0+26.2.
 2. Build with `cd mod && ./gradlew build`.
 3. Put `mod/build/libs/flipperino-1.2.0.jar` in the instance `mods/` folder.
